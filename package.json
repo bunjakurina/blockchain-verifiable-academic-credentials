@@ -17,7 +17,8 @@
     "chain:reset": "docker compose -f chain/docker-compose.yml down -v",
     "chain:logs": "docker compose -f chain/docker-compose.yml logs -f --tail=50",
     "frontend": "npm -w @academic/frontend run dev",
-    "test:shared": "npm -w @academic/shared test"
+    "test:shared": "npm -w @academic/shared test",
+    "backend": "npm -w @academic/backend run dev"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.2",
