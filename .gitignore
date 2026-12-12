@@ -30,3 +30,6 @@ chain/network/**/key
 chain/data/
 storage/
 backend/uploads/
+chain/network/genesis.json
+chain/network/permissions_config.toml
+chain/network/node*/

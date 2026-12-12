@@ -3,9 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
   "scripts": {
     "compile": "hardhat compile",
-    "test": "hardhat test"
+    "test": "hardhat test",
+    "setup": "node scripts/setup.mjs",
+    "chain:up": "docker compose -f chain/docker-compose.yml up -d",
+    "chain:down": "docker compose -f chain/docker-compose.yml down",
+    "chain:reset": "docker compose -f chain/docker-compose.yml down -v",
+    "chain:logs": "docker compose -f chain/docker-compose.yml logs -f --tail=50"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.2",
