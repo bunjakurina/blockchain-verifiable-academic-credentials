@@ -82,4 +82,30 @@ npm run chain:reset   # ndal dhe fshij të dhënat e zinxhirit dhe të bazës
 
 Për çelësa krejt të rinj: `npm run chain:reset`, fshini `.env` dhe `chain/.env`, pastaj `npm run setup` përsëri.
 
+## Deploy-i dhe përgatitja e konsorciumit
+
+Pasi rrjeti prodhon blloqe:
+
+```powershell
+npm run contracts:deploy
+```
+
+`scripts/deploy-all.ts` me llogarinë **governor**:
+
+1. vendos `InstitutionRegistry`, `CredentialRegistry(institutionRegistry)` dhe `VerificationLog(credentialRegistry, institutionRegistry)`;
+2. regjistron "Universiteti Demo i Prishtinës" me llogarinë **issuer** si admin, e aprovon dhe i vendos DID-in `did:web:uni-demo.test`;
+3. nxjerr çelësin publik P-256 nga `SEAL_KEY_PKCS8` dhe e regjistron me `SEAL_KEY_ID`;
+4. autorizon llogarinë **issuer** dhe llogarinë **verifier**;
+5. shkruan `deployments/besu.json` dhe i vendos `INSTITUTION_REGISTRY`, `CREDENTIAL_REGISTRY` dhe `VERIFICATION_LOG` te `.env`.
+
+Nëse kontratat ekzistojnë tashmë në rrjet, skripta nuk i vendos sërish. Për një deploy të ri: `$env:REDEPLOY="1"; npm run contracts:deploy`.
+
+Provë pa Docker, me çelësa që krijohen në memorie:
+
+```powershell
+npx hardhat run scripts/deploy-all.ts --network hardhat
+```
+
+Ky rezultat shkon te `deployments/hardhat.json`, që Git e injoron.
+
 Hardhat e lexon `.env` vetë. Kur `RPC_URL`, `CHAIN_ID` dhe `GOVERNOR_KEY` janë aty, rrjeti `besu` bëhet i disponueshëm, p.sh. `npx hardhat run scripts/deploy-all.ts --network besu`. Pa `.env`, `npx hardhat compile` dhe `npx hardhat test` punojnë njësoj në rrjetin `hardhat`.

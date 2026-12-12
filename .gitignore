@@ -33,3 +33,7 @@ backend/uploads/
 chain/network/genesis.json
 chain/network/permissions_config.toml
 chain/network/node*/
+
+# Ephemeral in-memory test deployments
+deployments/hardhat.json
+deployments/localhost.json
