@@ -23,3 +23,10 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# KADIS design: local chain, keys and storage - never commit
+chain/.env
+chain/network/**/key
+chain/data/
+storage/
+backend/uploads/
