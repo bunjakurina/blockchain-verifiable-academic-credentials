@@ -1,0 +1,12 @@
+{
+  "chainId": 2026,
+  "qbft": {
+    "blockperiodseconds": 2,
+    "epochlength": 30000,
+    "requesttimeoutseconds": 4
+  },
+  "validators": 4,
+  "validatorIps": ["172.16.240.11", "172.16.240.12", "172.16.240.13", "172.16.240.14"],
+  "p2pPort": 30303,
+  "accountBalance": "0x21e19e0c9bab2400000"
+}

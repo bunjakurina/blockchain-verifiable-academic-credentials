@@ -1,0 +1,120 @@
+# Private permissioned network: Hyperledger Besu with QBFT consensus, plus PostgreSQL.
+# Four validators tolerate one faulty node (QBFT needs 2f+1 of 3f+1 validators).
+# Everything under ./network (except the templates) and ./.env is created by `npm run setup`.
+name: academic-credentials
+
+x-besu-env: &besu-env
+  BESU_OPTS: -Xmx512m
+  BESU_GENESIS_FILE: /config/genesis.json
+  BESU_DATA_PATH: /opt/besu/data
+  BESU_SYNC_MODE: FULL
+  BESU_NAT_METHOD: NONE
+  BESU_P2P_PORT: "30303"
+  BESU_MIN_GAS_PRICE: "0"
+  BESU_RPC_HTTP_ENABLED: "true"
+  BESU_RPC_HTTP_HOST: 0.0.0.0
+  BESU_RPC_HTTP_PORT: "8545"
+  BESU_RPC_HTTP_API: ETH,NET,WEB3,QBFT
+  BESU_HOST_ALLOWLIST: "*"
+  BESU_REVERT_REASON_ENABLED: "true"
+  BESU_PERMISSIONS_NODES_CONFIG_FILE_ENABLED: "true"
+  BESU_PERMISSIONS_NODES_CONFIG_FILE: /config/permissions_config.toml
+  BESU_PERMISSIONS_ACCOUNTS_CONFIG_FILE_ENABLED: "true"
+  BESU_PERMISSIONS_ACCOUNTS_CONFIG_FILE: /config/permissions_config.toml
+  BESU_LOGGING: INFO
+
+x-besu: &besu
+  image: "${BESU_IMAGE:?BESU_IMAGE is missing, run npm run setup}"
+  restart: unless-stopped
+
+services:
+  validator1:
+    <<: *besu
+    environment:
+      <<: *besu-env
+      BESU_NODE_PRIVATE_KEY_FILE: /config/node1/key
+      BESU_P2P_HOST: 172.16.240.11
+    volumes:
+      - ./network:/config:ro
+      - validator1-data:/opt/besu/data
+    ports:
+      - "127.0.0.1:8545:8545" # only node1's RPC is reachable, and only from this machine
+    networks:
+      besu:
+        ipv4_address: 172.16.240.11
+
+  validator2:
+    <<: *besu
+    depends_on: [validator1]
+    environment:
+      <<: *besu-env
+      BESU_NODE_PRIVATE_KEY_FILE: /config/node2/key
+      BESU_P2P_HOST: 172.16.240.12
+      BESU_BOOTNODES: "${BOOTNODE:?BOOTNODE is missing, run npm run setup}"
+    volumes:
+      - ./network:/config:ro
+      - validator2-data:/opt/besu/data
+    networks:
+      besu:
+        ipv4_address: 172.16.240.12
+
+  validator3:
+    <<: *besu
+    depends_on: [validator1]
+    environment:
+      <<: *besu-env
+      BESU_NODE_PRIVATE_KEY_FILE: /config/node3/key
+      BESU_P2P_HOST: 172.16.240.13
+      BESU_BOOTNODES: "${BOOTNODE}"
+    volumes:
+      - ./network:/config:ro
+      - validator3-data:/opt/besu/data
+    networks:
+      besu:
+        ipv4_address: 172.16.240.13
+
+  validator4:
+    <<: *besu
+    depends_on: [validator1]
+    environment:
+      <<: *besu-env
+      BESU_NODE_PRIVATE_KEY_FILE: /config/node4/key
+      BESU_P2P_HOST: 172.16.240.14
+      BESU_BOOTNODES: "${BOOTNODE}"
+    volumes:
+      - ./network:/config:ro
+      - validator4-data:/opt/besu/data
+    networks:
+      besu:
+        ipv4_address: 172.16.240.14
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: credentials
+      POSTGRES_USER: credentials
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing, run npm run setup}"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U credentials -d credentials"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+networks:
+  besu:
+    name: academic-credentials-besu
+    ipam:
+      config:
+        - subnet: 172.16.240.0/24
+
+volumes:
+  validator1-data:
+  validator2-data:
+  validator3-data:
+  validator4-data:
+  postgres-data:
