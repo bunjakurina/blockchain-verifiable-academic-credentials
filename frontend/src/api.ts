@@ -50,3 +50,24 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   }
   return data as T;
 }
+
+export interface PublicConfig {
+  chainId: number;
+  diplomaRegistry: string;
+  institutionRegistry: string;
+  rpcPath: string;
+  network: string;
+  issuer: { did: string; name: string };
+  demoMode: boolean;
+  demoAccounts: { email: string; role: string; fullName: string }[];
+}
+
+let config: Promise<PublicConfig> | undefined;
+
+export function getPublicConfig(): Promise<PublicConfig> {
+  config ??= api<PublicConfig>("/api/public/config").catch((e) => {
+    config = undefined;
+    throw e;
+  });
+  return config;
+}
