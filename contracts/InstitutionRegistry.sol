@@ -2,11 +2,12 @@
 pragma solidity ^0.8.24;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
-import {IInstitutionRegistry, Institution, InstitutionStatus} from "./IInstitutionRegistry.sol";
+import {IInstitutionRegistry, Institution, InstitutionStatus, SealKey} from "./IInstitutionRegistry.sol";
 
 /// @title InstitutionRegistry
 /// @notice Registers academic institutions, moves them through their status lifecycle
-///         and tracks which issuer addresses may act on their behalf.
+///         tracks which issuer addresses may act on their behalf, publishes each institution's DID
+///         and seal keys, and keeps the list of verifier organisations.
 /// @dev The platform admin is any holder of DEFAULT_ADMIN_ROLE (the deployer by default).
 ///      Lifecycle: Pending -> Approved <-> Suspended, and any non-Closed state -> Closed (terminal).
 contract InstitutionRegistry is IInstitutionRegistry, AccessControl {
@@ -19,6 +20,13 @@ contract InstitutionRegistry is IInstitutionRegistry, AccessControl {
     error NotPlatformOrInstitutionAdmin(uint256 institutionId, address caller);
     error IssuerAlreadyAssigned(address issuer, uint256 institutionId);
     error IssuerNotInInstitution(address issuer, uint256 institutionId);
+    error EmptyValue();
+    error DidAlreadyRegistered(string did);
+    error InvalidPublicKey();
+    error SealKeyExists(uint256 institutionId, string keyId);
+    error UnknownSealKey(uint256 institutionId, string keyId);
+    error VerifierAlreadyAuthorized(address verifier);
+    error NotAVerifier(address account);
 
     /// @dev Number of registered institutions. Ids run from 1 to this value.
     uint256 private _institutionCount;
@@ -28,6 +36,15 @@ contract InstitutionRegistry is IInstitutionRegistry, AccessControl {
     /// @dev issuer => institutionId. 0 means the issuer is not assigned to any institution.
     ///      The record survives suspension and closure; only revokeIssuer clears it.
     mapping(address => uint256) private _issuerInstitution;
+
+    /// @dev institutionId => DID, and keccak256(DID) => institutionId (0 = unknown).
+    mapping(uint256 => string) private _didOf;
+    mapping(bytes32 => uint256) private _idByDid;
+
+    /// @dev institutionId => keccak256(keyId) => seal key.
+    mapping(uint256 => mapping(bytes32 => SealKey)) private _sealKeys;
+
+    mapping(address => bool) private _verifiers;
 
     constructor() {
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
@@ -128,6 +145,78 @@ contract InstitutionRegistry is IInstitutionRegistry, AccessControl {
     }
 
     // ---------------------------------------------------------------------
+    // DID and seal keys (platform admin)
+    // ---------------------------------------------------------------------
+
+    function setInstitutionDid(uint256 institutionId, string calldata did)
+        external
+        override
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        _getExisting(institutionId);
+        if (bytes(did).length == 0) revert EmptyValue();
+        bytes32 key = keccak256(bytes(did));
+        if (_idByDid[key] != 0) revert DidAlreadyRegistered(did);
+
+        string memory previous = _didOf[institutionId];
+        if (bytes(previous).length != 0) delete _idByDid[keccak256(bytes(previous))];
+
+        _didOf[institutionId] = did;
+        _idByDid[key] = institutionId;
+        emit InstitutionDidSet(institutionId, did);
+    }
+
+    function addSealKey(uint256 institutionId, string calldata keyId, bytes calldata publicKey)
+        external
+        override
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        Institution storage inst = _getExisting(institutionId);
+        if (inst.status != InstitutionStatus.Approved) revert InvalidStatus(institutionId, inst.status);
+        if (bytes(keyId).length == 0) revert EmptyValue();
+        if (publicKey.length != 33 || (publicKey[0] != 0x02 && publicKey[0] != 0x03)) revert InvalidPublicKey();
+
+        SealKey storage k = _sealKeys[institutionId][keccak256(bytes(keyId))];
+        if (k.addedAt != 0) revert SealKeyExists(institutionId, keyId);
+
+        k.publicKey = publicKey;
+        k.addedAt = uint64(block.timestamp);
+        emit SealKeyAdded(institutionId, keyId, publicKey);
+    }
+
+    /// @notice Retires a seal key (rotation or compromise). The key stays readable with revokedAt set,
+    ///         so credentials anchored before that time can still be checked.
+    function revokeSealKey(uint256 institutionId, string calldata keyId)
+        external
+        override
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        SealKey storage k = _sealKeys[institutionId][keccak256(bytes(keyId))];
+        if (k.addedAt == 0) revert UnknownSealKey(institutionId, keyId);
+        if (k.revokedAt == 0) {
+            k.revokedAt = uint64(block.timestamp);
+            emit SealKeyRevoked(institutionId, keyId);
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Verifier organisations (platform admin)
+    // ---------------------------------------------------------------------
+
+    function authorizeVerifier(address verifier) external override onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (verifier == address(0)) revert ZeroAddress();
+        if (_verifiers[verifier]) revert VerifierAlreadyAuthorized(verifier);
+        _verifiers[verifier] = true;
+        emit VerifierAuthorized(verifier, msg.sender);
+    }
+
+    function revokeVerifier(address verifier) external override onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (!_verifiers[verifier]) revert NotAVerifier(verifier);
+        delete _verifiers[verifier];
+        emit VerifierRevoked(verifier, msg.sender);
+    }
+
+    // ---------------------------------------------------------------------
     // Views
     // ---------------------------------------------------------------------
 
@@ -136,6 +225,38 @@ contract InstitutionRegistry is IInstitutionRegistry, AccessControl {
         uint256 institutionId = _issuerInstitution[issuer];
         if (institutionId == 0) return false;
         return _institutions[institutionId].status == InstitutionStatus.Approved;
+    }
+
+    /// @inheritdoc IInstitutionRegistry
+    function activeInstitutionOf(address issuer) external view override returns (uint256) {
+        uint256 institutionId = _issuerInstitution[issuer];
+        if (institutionId == 0 || _institutions[institutionId].status != InstitutionStatus.Approved) return 0;
+        return institutionId;
+    }
+
+    /// @inheritdoc IInstitutionRegistry
+    function idOfDid(string calldata did) external view override returns (uint256) {
+        return _idByDid[keccak256(bytes(did))];
+    }
+
+    /// @notice Returns the DID of an institution, or an empty string if none is set. Reverts on an unknown id.
+    function getInstitutionDid(uint256 institutionId) external view override returns (string memory) {
+        _getExisting(institutionId);
+        return _didOf[institutionId];
+    }
+
+    /// @inheritdoc IInstitutionRegistry
+    function getSealKey(uint256 institutionId, string calldata keyId)
+        external
+        view
+        override
+        returns (SealKey memory)
+    {
+        return _sealKeys[institutionId][keccak256(bytes(keyId))];
+    }
+
+    function isVerifier(address account) external view override returns (bool) {
+        return _verifiers[account];
     }
 
     /// @notice Returns the institution `issuer` is assigned to. Reverts if the issuer is not assigned.
