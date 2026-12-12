@@ -6,10 +6,10 @@
 
 | Roli | Kush është | Çfarë mund të bëjë |
 | --- | --- | --- |
-| Admini i platformës | Çdo adresë me `DEFAULT_ADMIN_ROLE`. Në deploy, ky rol i jepet adresës që e bën deploy kontratën. | Regjistron, aprovon, suspendon, rikthen dhe mbyll institucione. Autorizon dhe revokon issuer-a për çdo institucion. |
+| Admini i platformës | Çdo adresë me `DEFAULT_ADMIN_ROLE`. Në deploy, ky rol i jepet adresës që e bën deploy kontratën. | Regjistron, aprovon, suspendon, rikthen dhe mbyll institucione. Autorizon dhe revokon issuer-a për çdo institucion. Vendos DID-in, shton dhe tërheq çelësat e vulës, autorizon dhe revokon verifikuesit. |
 | Admini i institucionit | Adresa `admin` e ruajtur te institucioni. | Autorizon dhe revokon issuer-a vetëm për institucionin e vet. Ia kalon rolin një adrese tjetër me `transferInstitutionAdmin`. |
 | Issuer-i | Adresa e autorizuar nga një institucion. | Lëshon kredenciale në `CredentialRegistry` kur `isAuthorizedIssuer` është true. |
-| Çdo adresë tjetër | | Vetëm lexon: `isAuthorizedIssuer`, `getIssuerInstitution`, `getInstitution`. |
+| Çdo adresë tjetër | | Vetëm lexon: `isAuthorizedIssuer`, `activeInstitutionOf`, `getIssuerInstitution`, `getInstitution`, `idOfDid`, `getInstitutionDid`, `getSealKey`, `isVerifier`. |
 
 Admini i institucionit nuk mund ta ndryshojë statusin e institucionit. Vetëm admini i platformës e bën këtë.
 
@@ -96,6 +96,44 @@ Në çdo rast tjetër kthen `false`: adresë e panjohur, issuer i revokuar, ose 
 - `getInstitution(institutionId)` kthen rekordin e institucionit. Revertohet me `UnknownInstitution` për id 0 ose për id që nuk është regjistruar.
 - `getIssuerInstitution(issuer)` kthen `institutionId` e issuer-it. Revertohet me `UnknownIssuer` kur issuer-i nuk është caktuar ose është revokuar.
 
+## DID e institucionit
+
+Çdo institucion mund të ketë një DID (Decentralized Identifier), p.sh. `did:web:uni-demo.test`. DID-i është emri me të cilin institucioni del si `issuer` brenda kredencialit (VC). Verifikuesi e krahason DID-in në diplomë me DID-in që zinxhiri ia lidh institucionit.
+
+- `setInstitutionDid(institutionId, did)`: vetëm admini i platformës. Institucioni duhet të ekzistojë, `did` nuk mund të jetë bosh (`EmptyValue`) dhe nuk mund ta ketë një institucion tjetër (`DidAlreadyRegistered`). Nëse institucioni kishte DID tjetër, ai i vjetri lirohet. Emeton `InstitutionDidSet`.
+- `idOfDid(did)` kthen id-në e institucionit, ose 0 kur DID-i nuk njihet.
+- `getInstitutionDid(institutionId)` kthen DID-in, ose tekst bosh kur nuk është vendosur.
+
+## Çelësat e vulës
+
+Diplomat vulosen elektronikisht me një çelës P-256 të institucionit (`ecdsa-jcs-2019`). Çelësi publik ruhet këtu, me një `keyId`, p.sh. `seal-2026-1`.
+
+```
+struct SealKey { bytes publicKey; uint64 addedAt; uint64 revokedAt; }
+```
+
+- `addSealKey(institutionId, keyId, publicKey)`: vetëm admini i platformës, pasi konsorciumi e ka kontrolluar çelësin. Institucioni duhet të jetë `Approved` (`InvalidStatus`). `keyId` nuk mund të jetë bosh (`EmptyValue`). `publicKey` duhet të jetë pikë P-256 e kompresuar: 33 bajtë që fillojnë me `0x02` ose `0x03` (`InvalidPublicKey`). I njëjti `keyId` nuk mund të shtohet dy herë (`SealKeyExists`). Emeton `SealKeyAdded`.
+- `revokeSealKey(institutionId, keyId)`: vetëm admini i platformës. Çelësi duhet të ekzistojë (`UnknownSealKey`). Vendos `revokedAt` vetëm herën e parë dhe emeton `SealKeyRevoked`; thirrja e dytë nuk ndryshon asgjë.
+- `getSealKey(institutionId, keyId)`: kushdo mund ta lexojë. Kur çelësi nuk ekziston, `addedAt` është 0.
+
+Çelësi i tërhequr nuk fshihet. Kështu diplomat e ankoruara para `revokedAt` mbeten të verifikueshme, ndërsa diplomat e ankoruara pas asaj kohe refuzohen.
+
+### Pse verifikuesi i lexon nga zinxhiri
+
+Nëse verifikuesi do ta merrte çelësin e vulës nga serveri i universitetit, kushdo që e kontrollon atë server mund të vendoste çelësin e vet dhe të vuloste diploma false. Kur çelësi është në zinxhir, atë mund ta shtojë vetëm admini i platformës (konsorciumi), dhe çdo ndryshim mbetet i dukshëm në histori me kohën e vet. Verifikuesi në shfletues e lexon çelësin me `getSealKey`, kontrollon që është shtuar para ankorimit të diplomës dhe që nuk është tërhequr para tij, dhe vetëm atëherë e kontrollon nënshkrimin.
+
+## `activeInstitutionOf`
+
+`activeInstitutionOf(issuer)` kthen id-në e institucionit të issuer-it vetëm kur `isAuthorizedIssuer(issuer)` është true, pra issuer-i është i caktuar dhe institucioni është `Approved`. Në çdo rast tjetër kthen 0. Pas `suspendInstitution` kthen 0, dhe pas `reinstateInstitution` kthen sërish id-në.
+
+## Llogaritë e verifikuesve
+
+Verifikuesi është llogaria e një organizate (p.sh. një punëdhënës demo) që lejohet të shkruajë kontrollet e veta në `VerificationLog`. Verifikimi publik mbetet falas dhe vetëm-lexim; vetëm verifikuesit e regjistruar e lënë një gjurmë në zinxhir.
+
+- `authorizeVerifier(verifier)`: vetëm admini i platformës. Adresa nuk mund të jetë zero (`ZeroAddress`) dhe nuk mund të jetë tashmë verifikues (`VerifierAlreadyAuthorized`). Emeton `VerifierAuthorized`.
+- `revokeVerifier(verifier)`: vetëm admini i platformës. Adresa duhet të jetë verifikues (`NotAVerifier`). Emeton `VerifierRevoked`.
+- `isVerifier(account)`: kushdo mund ta lexojë.
+
 ## Gabimet
 
 | Gabimi | Kur ndodh |
@@ -110,7 +148,14 @@ Në çdo rast tjetër kthen `false`: adresë e panjohur, issuer i revokuar, ose 
 | `NotPlatformOrInstitutionAdmin` | `authorizeIssuer` ose `revokeIssuer` thirret nga një adresë e huaj. |
 | `IssuerAlreadyAssigned` | Issuer-i është tashmë i caktuar te një institucion. |
 | `IssuerNotInInstitution` | `revokeIssuer` për një issuer që nuk i përket atij institucioni. |
+| `EmptyValue` | `did` ose `keyId` është bosh. |
+| `DidAlreadyRegistered` | DID-in e ka tashmë një institucion. |
+| `InvalidPublicKey` | Çelësi i vulës nuk është 33 bajtë ose nuk fillon me `0x02`/`0x03`. |
+| `SealKeyExists` | `keyId` është përdorur tashmë për këtë institucion. |
+| `UnknownSealKey` | `revokeSealKey` për një çelës që nuk ekziston. |
+| `VerifierAlreadyAuthorized` | Adresa është tashmë verifikues. |
+| `NotAVerifier` | `revokeVerifier` për një adresë që nuk është verifikues. |
 
 ## Testet
 
-Testet janë te `test/InstitutionRegistry.ts`. Ekzekutohen me `npx hardhat test`.
+Testet janë te `test/InstitutionRegistry.ts`: 12 për ciklin e institucionit dhe issuer-at, dhe 8 (13–20) për DID-in, çelësat e vulës, `activeInstitutionOf` dhe verifikuesit. Ekzekutohen me `npx hardhat test`.
