@@ -8,6 +8,7 @@ import type { Pool } from "./db.ts";
 import { errorHandler, notFoundHandler } from "./errors.ts";
 import { publicRoutes } from "./routes/public.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { networkRoutes } from "./routes/network.ts";
 
 export interface AppDeps {
   config: Config;
@@ -31,6 +32,7 @@ export async function buildApp({ config, pool, logger = true }: AppDeps): Promis
 
   // NETWORK AND AUTH ROUTES (Rinor)
   await app.register(authRoutes, { config, pool });
+  await app.register(networkRoutes, { config });
 
   // SEMS AND STAFF ROUTES (Rina)
 
