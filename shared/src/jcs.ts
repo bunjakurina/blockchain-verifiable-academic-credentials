@@ -1,48 +1,27 @@
-// JSON Canonicalization Scheme, RFC 8785.
-// Object members are sorted by their UTF-16 code units, numbers use the
-// ECMAScript number form, strings use the JSON.stringify escaping and
-// members whose value is undefined are dropped.
-
+/**
+ * JSON Canonicalization Scheme (RFC 8785).
+ * No whitespace; object members sorted by the UTF-16 code units of their names; numbers in
+ * ECMAScript's shortest round-trip form; strings escaped as JSON.stringify does. The same
+ * object therefore always produces the same bytes, and so the same hash.
+ */
 export function canonicalize(value: unknown): string {
-  const out = serialize(value);
-  if (out === undefined) throw new Error("JCS: top-level value cannot be undefined");
-  return out;
-}
-
-function serialize(value: unknown): string | undefined {
-  if (value === null) return "null";
-
   switch (typeof value) {
-    case "boolean":
-      return value ? "true" : "false";
-    case "number":
-      if (!Number.isFinite(value)) throw new Error("JCS: numbers must be finite");
-      // ECMAScript Number.prototype.toString is the RFC 8785 number form; -0 becomes 0.
-      return JSON.stringify(value);
     case "string":
+    case "boolean":
       return JSON.stringify(value);
-    case "undefined":
-    case "function":
-    case "symbol":
-      return undefined;
-    case "bigint":
-      throw new Error("JCS: bigint is not a JSON value");
+    case "number":
+      if (!Number.isFinite(value)) throw new TypeError("JCS: numrat e pafundëm ose NaN nuk lejohen");
+      return JSON.stringify(value);
+    case "object": {
+      if (value === null) return "null";
+      if (Array.isArray(value)) return "[" + value.map((v) => canonicalize(v ?? null)).join(",") + "]";
+      const obj = value as Record<string, unknown>;
+      const keys = Object.keys(obj)
+        .filter((k) => obj[k] !== undefined)
+        .sort();
+      return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalize(obj[k])).join(",") + "}";
+    }
+    default:
+      throw new TypeError(`JCS: lloj vlere i pambështetur (${typeof value})`);
   }
-
-  if (Array.isArray(value)) {
-    const items = value.map((item) => serialize(item) ?? "null");
-    return `[${items.join(",")}]`;
-  }
-
-  const record = value as Record<string, unknown>;
-  if (typeof (record as { toJSON?: unknown }).toJSON === "function") {
-    return serialize((record as { toJSON: () => unknown }).toJSON());
-  }
-
-  const members: string[] = [];
-  for (const key of Object.keys(record).sort()) {
-    const member = serialize(record[key]);
-    if (member !== undefined) members.push(`${JSON.stringify(key)}:${member}`);
-  }
-  return `{${members.join(",")}}`;
 }
