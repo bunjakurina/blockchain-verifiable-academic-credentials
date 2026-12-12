@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from "./errors.ts";
 import { publicRoutes } from "./routes/public.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { networkRoutes } from "./routes/network.ts";
+import { semsRoutes } from "./routes/sems.ts";
 
 export interface AppDeps {
   config: Config;
@@ -35,6 +36,7 @@ export async function buildApp({ config, pool, logger = true }: AppDeps): Promis
   await app.register(networkRoutes, { config });
 
   // SEMS AND STAFF ROUTES (Rina)
+  await app.register(semsRoutes, { config, pool });
 
   // PUBLIC AND AUDIT ROUTES (Shefket)
   await app.register(publicRoutes, { config, pool });
