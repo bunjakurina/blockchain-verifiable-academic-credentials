@@ -173,4 +173,131 @@ describe("InstitutionRegistry", function () {
       .to.emit(registry, "IssuerAuthorized")
       .withArgs(id, issuer.address, newAdmin.address);
   });
+
+  // ---------------------------------------------------------------------
+  // DID, seal keys and verifiers
+  // ---------------------------------------------------------------------
+
+  const DID = "did:web:uni-demo.test";
+  const KEY_ID = "seal-2026-1";
+  // A fictional compressed P-256 point: prefix 0x02 followed by 32 bytes.
+  const SEAL_KEY = "0x02" + "ab".repeat(32);
+
+  it("13. platform admin sets a unique DID and idOfDid returns the id", async function () {
+    const { registry, id } = await loadFixture(registeredFixture);
+
+    expect(await registry.idOfDid(DID)).to.equal(0n);
+    await expect(registry.setInstitutionDid(id, DID)).to.emit(registry, "InstitutionDidSet").withArgs(id, DID);
+    expect(await registry.idOfDid(DID)).to.equal(id);
+    expect(await registry.getInstitutionDid(id)).to.equal(DID);
+  });
+
+  it("14. a second institution cannot reuse the DID", async function () {
+    const { registry, institutionAdmin, stranger, id } = await loadFixture(registeredFixture);
+    await registry.setInstitutionDid(id, DID);
+    await registry.registerInstitution("Kolegji Fiktiv", CID, institutionAdmin.address);
+
+    await expect(registry.setInstitutionDid(2n, DID))
+      .to.be.revertedWithCustomError(registry, "DidAlreadyRegistered")
+      .withArgs(DID);
+    await expect(registry.setInstitutionDid(2n, "")).to.be.revertedWithCustomError(registry, "EmptyValue");
+    await expect(registry.connect(stranger).setInstitutionDid(2n, "did:web:other.test"))
+      .to.be.revertedWithCustomError(registry, "AccessControlUnauthorizedAccount");
+  });
+
+  it("15. addSealKey stores the key and emits SealKeyAdded", async function () {
+    const { registry, id } = await loadFixture(approvedFixture);
+
+    await expect(registry.addSealKey(id, KEY_ID, SEAL_KEY))
+      .to.emit(registry, "SealKeyAdded")
+      .withArgs(id, KEY_ID, SEAL_KEY);
+
+    const key = await registry.getSealKey(id, KEY_ID);
+    expect(key.publicKey).to.equal(SEAL_KEY);
+    expect(key.addedAt).to.be.greaterThan(0n);
+    expect(key.revokedAt).to.equal(0n);
+    expect((await registry.getSealKey(id, "unknown-key")).addedAt).to.equal(0n);
+
+    await expect(registry.addSealKey(id, KEY_ID, SEAL_KEY))
+      .to.be.revertedWithCustomError(registry, "SealKeyExists")
+      .withArgs(id, KEY_ID);
+  });
+
+  it("16. addSealKey rejects a 32-byte or wrongly prefixed key", async function () {
+    const { registry, id } = await loadFixture(approvedFixture);
+
+    await expect(registry.addSealKey(id, KEY_ID, "0x" + "ab".repeat(32)))
+      .to.be.revertedWithCustomError(registry, "InvalidPublicKey");
+    await expect(registry.addSealKey(id, KEY_ID, "0x04" + "ab".repeat(32)))
+      .to.be.revertedWithCustomError(registry, "InvalidPublicKey");
+    await expect(registry.addSealKey(id, "", SEAL_KEY)).to.be.revertedWithCustomError(registry, "EmptyValue");
+
+    const { registry: fresh, id: pendingId } = await loadFixture(registeredFixture);
+    await expect(fresh.addSealKey(pendingId, KEY_ID, SEAL_KEY))
+      .to.be.revertedWithCustomError(fresh, "InvalidStatus")
+      .withArgs(pendingId, Status.Pending);
+  });
+
+  it("17. a stranger cannot add a seal key", async function () {
+    const { registry, institutionAdmin, stranger, id } = await loadFixture(approvedFixture);
+
+    await expect(registry.connect(stranger).addSealKey(id, KEY_ID, SEAL_KEY))
+      .to.be.revertedWithCustomError(registry, "AccessControlUnauthorizedAccount");
+    await expect(registry.connect(institutionAdmin).addSealKey(id, KEY_ID, SEAL_KEY))
+      .to.be.revertedWithCustomError(registry, "AccessControlUnauthorizedAccount");
+  });
+
+  it("18. revokeSealKey sets revokedAt and keeps the key readable", async function () {
+    const { registry, id } = await loadFixture(approvedFixture);
+    await registry.addSealKey(id, KEY_ID, SEAL_KEY);
+
+    await expect(registry.revokeSealKey(id, KEY_ID)).to.emit(registry, "SealKeyRevoked").withArgs(id, KEY_ID);
+    const key = await registry.getSealKey(id, KEY_ID);
+    expect(key.publicKey).to.equal(SEAL_KEY);
+    expect(key.revokedAt).to.be.greaterThanOrEqual(key.addedAt);
+    expect(key.revokedAt).to.be.greaterThan(0n);
+
+    // A second revoke keeps the first time and emits nothing.
+    await expect(registry.revokeSealKey(id, KEY_ID)).to.not.emit(registry, "SealKeyRevoked");
+    expect((await registry.getSealKey(id, KEY_ID)).revokedAt).to.equal(key.revokedAt);
+
+    await expect(registry.revokeSealKey(id, "unknown-key"))
+      .to.be.revertedWithCustomError(registry, "UnknownSealKey")
+      .withArgs(id, "unknown-key");
+  });
+
+  it("19. activeInstitutionOf returns 0 after suspendInstitution", async function () {
+    const { registry, issuer, stranger, id } = await loadFixture(withIssuerFixture);
+
+    expect(await registry.activeInstitutionOf(issuer.address)).to.equal(id);
+    expect(await registry.activeInstitutionOf(stranger.address)).to.equal(0n);
+
+    await registry.suspendInstitution(id);
+    expect(await registry.activeInstitutionOf(issuer.address)).to.equal(0n);
+
+    await registry.reinstateInstitution(id);
+    expect(await registry.activeInstitutionOf(issuer.address)).to.equal(id);
+  });
+
+  it("20. only platform admin can authorize a verifier, and isVerifier reflects revoke", async function () {
+    const { registry, platformAdmin, institutionAdmin, stranger } = await loadFixture(approvedFixture);
+
+    await expect(registry.connect(institutionAdmin).authorizeVerifier(stranger.address))
+      .to.be.revertedWithCustomError(registry, "AccessControlUnauthorizedAccount");
+    expect(await registry.isVerifier(stranger.address)).to.equal(false);
+
+    await expect(registry.authorizeVerifier(stranger.address))
+      .to.emit(registry, "VerifierAuthorized")
+      .withArgs(stranger.address, platformAdmin.address);
+    expect(await registry.isVerifier(stranger.address)).to.equal(true);
+    await expect(registry.authorizeVerifier(stranger.address))
+      .to.be.revertedWithCustomError(registry, "VerifierAlreadyAuthorized");
+
+    await expect(registry.revokeVerifier(stranger.address))
+      .to.emit(registry, "VerifierRevoked")
+      .withArgs(stranger.address, platformAdmin.address);
+    expect(await registry.isVerifier(stranger.address)).to.equal(false);
+    await expect(registry.revokeVerifier(stranger.address))
+      .to.be.revertedWithCustomError(registry, "NotAVerifier");
+  });
 });
