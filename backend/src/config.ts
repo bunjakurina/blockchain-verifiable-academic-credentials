@@ -1,98 +1,65 @@
-// Backend configuration. The variable names come from .env.example, the single
-// list of names the project uses. Values come from the local .env that
-// `npm run setup` creates. Values are never logged or put into error messages.
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const ENV_EXAMPLE = path.join(ROOT, ".env.example");
+dotenv.config({ path: path.join(ROOT, ".env") });
 
-/** Names that may be empty: they have a default, or are filled in by a later step. */
-const OPTIONAL = new Set([
-  "PORT", // default 3000
-  "BESU_IMAGE", // used by docker compose only
-  "POSTGRES_PASSWORD", // used by docker compose only; the backend uses DATABASE_URL
-  "DEMO_MODE", // default off
-  // Written after the contracts are deployed; /api/public/config returns null until then.
-  "INSTITUTION_REGISTRY",
-  "CREDENTIAL_REGISTRY",
-  "VERIFICATION_LOG",
-]);
-
-export class ConfigError extends Error {}
-
-/** Reads the variable names (left of "=") from .env.example. */
-export function readEnvNames(file: string = ENV_EXAMPLE): string[] {
-  const names: string[] = [];
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const match = /^\s*([A-Z][A-Z0-9_]*)\s*=/.exec(line);
-    if (match) names.push(match[1]);
-  }
-  return names;
-}
-
-export interface Config {
-  port: number;
-  publicUrl: string;
-  databaseUrl: string;
-  chainId: number;
-  rpcUrl: string;
-  demoMode: boolean;
-  storageDir: string;
-  contracts: {
-    institutionRegistry: string | null;
-    credentialRegistry: string | null;
-    verificationLog: string | null;
-  };
-  /** Every variable from .env.example, for the modules of the other owners. */
-  env: Readonly<Record<string, string>>;
-}
-
-export function loadConfig(source: NodeJS.ProcessEnv = process.env, names: string[] = readEnvNames()): Config {
-  const env: Record<string, string> = {};
-  const missing: string[] = [];
-  for (const name of names) {
-    const value = source[name]?.trim() ?? "";
-    if (value === "" && !OPTIONAL.has(name)) missing.push(name);
-    env[name] = value;
-  }
-  if (missing.length > 0) {
-    throw new ConfigError(
-      `Missing environment variable${missing.length > 1 ? "s" : ""} ${missing.join(", ")}. ` +
-        "Run `npm run setup` to create a local .env.",
-    );
-  }
-
-  return {
-    port: integer(env, "PORT", 3000),
-    publicUrl: env.PUBLIC_URL.replace(/\/+$/, ""),
-    databaseUrl: env.DATABASE_URL,
-    chainId: integer(env, "CHAIN_ID"),
-    rpcUrl: env.RPC_URL,
-    demoMode: env.DEMO_MODE === "1" || env.DEMO_MODE === "true",
-    storageDir: path.resolve(ROOT, env.STORAGE_DIR),
-    contracts: {
-      institutionRegistry: address(env, "INSTITUTION_REGISTRY"),
-      credentialRegistry: address(env, "CREDENTIAL_REGISTRY"),
-      verificationLog: address(env, "VERIFICATION_LOG"),
-    },
-    env: Object.freeze(env),
-  };
-}
-
-function integer(env: Record<string, string>, name: string, fallback?: number): number {
-  const raw = env[name];
-  if (raw === "" && fallback !== undefined) return fallback;
-  const value = Number(raw);
-  if (!Number.isInteger(value) || value <= 0) throw new ConfigError(`${name} must be a positive integer`);
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Mungon ${name} në .env. Ekzekuto më parë: npm run setup`);
   return value;
 }
 
-function address(env: Record<string, string>, name: string): string | null {
-  const raw = env[name];
-  if (raw === "") return null;
-  if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) throw new ConfigError(`${name} must be a 0x address`);
-  return raw;
+function key32(name: string): Buffer {
+  const key = Buffer.from(required(name), "base64url");
+  if (key.length !== 32) throw new Error(`${name} duhet të jetë 32 bajtë (base64url)`);
+  return key;
+}
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  host: process.env.HOST ?? "127.0.0.1",
+  /** Origin printed in the QR codes; the verification page lives at {publicUrl}/v/<id>. */
+  publicUrl: (process.env.KADIS_PUBLIC_URL ?? "http://localhost:5173").replace(/\/+$/, ""),
+  databaseUrl: required("DATABASE_URL"),
+  rpcUrl: process.env.KADIS_RPC_URL ?? "http://127.0.0.1:8545",
+  issuerKey: required("KADIS_ISSUER_KEY"),
+  issuerDid: required("KADIS_ISSUER_DID"),
+  issuerName: required("KADIS_ISSUER_NAME"),
+  sealKeyId: required("KADIS_SEAL_KEY_ID"),
+  sealKeyPkcs8: required("KADIS_SEAL_KEY_PKCS8"),
+  masterKey: key32("KADIS_MASTER_KEY"),
+  sessionSecret: key32("KADIS_SESSION_SECRET"),
+  semsApiKey: required("KADIS_SEMS_API_KEY"),
+  demoPassword: required("KADIS_DEMO_PASSWORD"),
+  demoMode: process.env.KADIS_DEMO_MODE === "1",
+  storageDir: path.resolve(ROOT, process.env.KADIS_STORAGE_DIR ?? "storage"),
+  frontendDist: path.join(ROOT, "frontend", "dist"),
+};
+
+/** Written by `npm run contracts:deploy`. */
+export interface Deployment {
+  network: string;
+  chainId: number;
+  institutionRegistry: string;
+  diplomaRegistry: string;
+  deployedAtBlock: number;
+  governor: string;
+  institutionId: number;
+  issuer: string;
+  did: string;
+  sealKeyId: string;
+}
+
+let deployment: Deployment | undefined;
+
+export function getDeployment(): Deployment {
+  if (!deployment) {
+    const file = path.join(ROOT, "deployments", "kadis.json");
+    if (!fs.existsSync(file)) throw new Error("Mungon deployments/kadis.json. Ekzekuto: npm run contracts:deploy");
+    deployment = JSON.parse(fs.readFileSync(file, "utf8")) as Deployment;
+  }
+  return deployment;
 }
