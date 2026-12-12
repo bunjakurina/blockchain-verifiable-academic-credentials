@@ -1,0 +1,26 @@
+{
+  "name": "@academic/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend: SEMS intake, approval workflow, sealing, anchoring, PDF, verification copies, audit log and read-only RPC gateway",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@academic/shared": "*",
+    "@fastify/cookie": "^11.0.2",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.17.0",
+    "fastify": "^5.4.0",
+    "pg": "^8.16.0",
+    "tsx": "^4.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/pg": "^8.15.4",
+    "typescript": "~5.9"
+  }
+}
