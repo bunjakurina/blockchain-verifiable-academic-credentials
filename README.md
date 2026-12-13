@@ -13,6 +13,19 @@ Rinor Ukshini owns the consortium and access, Rina Bunjaku owns the diploma life
 
 Cursor assists implementation. Each author reviews, tests, and commits their own pull requests.
 
+## Konsorciumi dhe qasja
+
+Rrjeti është privat, me 4 validatorë Hyperledger Besu (QBFT) dhe chain id 2026. Duhet Docker. Detajet janë te `docs/network.md`.
+
+```powershell
+npm run setup              # krijon .env lokal, çelësat e nyjeve dhe genesis.json
+npm run chain:up           # ngre 4 validatorët dhe PostgreSQL
+npm run contracts:deploy   # vendos kontratat dhe regjistron universitetin demo
+npx hardhat test           # testet e kontratave, përfshirë integrimin
+```
+
+Faqja **Rrjeti** (`/rrjeti`) tregon validatorët, bllokun e fundit, institucionin me DID-in dhe çelësat e vulës. Stafi hyn te `/hyr`. Në demo mode llogaritë demo shfaqen atje, kurse fjalëkalimi është te `.env`, si `DEMO_PASSWORD`.
+
 ## Verifikimi
 
 Backend-i dëgjon në portin 3000. Ai lexon `.env` lokal që e krijon `npm run setup`.
