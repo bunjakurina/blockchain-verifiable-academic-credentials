@@ -1,79 +1,51 @@
-// The institution's electronic seal: ECDSA P-256 with the ecdsa-jcs-2019 cryptosuite. Owner: Rina.
-// Demo: the private key comes from SEAL_KEY_PKCS8 in the local .env and lives in this process.
-// Production: the key stays inside an HSM/KMS, and only the signing call below changes.
-
+// The institution's electronic seal (ECDSA P-256, ecdsa-jcs-2019).
+// Demo: the key comes from .env and lives in this process. Production: the key never leaves a
+// certified HSM (PKCS#11); only `sign(hashData)` would change here.
+import crypto from "node:crypto";
 import {
   addEcdsaJcsProof,
   compressP256,
-  fromBase64Url,
+  p256ToMultikey,
+  webCryptoSigner,
   type DiplomaCredential,
-  type SealedDiplomaCredential,
+  type SignedDiplomaCredential,
 } from "@academic/shared";
+import { config } from "./config";
 
-export interface SealSettings {
-  /** PKCS#8 DER of the P-256 private key, base64url (SEAL_KEY_PKCS8). */
-  sealKeyPkcs8: string;
-  /** did:web of the institution (ISSUER_DID). */
-  issuerDid: string;
-  /** Key id registered in InstitutionRegistry (SEAL_KEY_ID). */
-  sealKeyId: string;
+let privateKey: Promise<CryptoKey> | undefined;
+
+function sealPrivateKey(): Promise<CryptoKey> {
+  privateKey ??= globalThis.crypto.subtle.importKey(
+    "pkcs8",
+    new Uint8Array(Buffer.from(config.sealKeyPkcs8, "base64url")),
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"],
+  );
+  return privateKey;
 }
 
-export interface Seal {
-  /** ISSUER_DID + "#" + SEAL_KEY_ID: the key a verifier looks up in InstitutionRegistry. */
-  verificationMethod(): string;
-  /** Adds the ecdsa-jcs-2019 proof. The digest to anchor is taken from the result. */
-  sealCredential(credential: DiplomaCredential): Promise<SealedDiplomaCredential>;
-  /** The 33-byte compressed public key, as registered in InstitutionRegistry. */
-  sealPublicKey(): Promise<Uint8Array>;
+/** Compressed public key of the seal, as registered in InstitutionRegistry. */
+export function sealPublicKey(): Uint8Array {
+  const key = crypto.createPrivateKey({ key: Buffer.from(config.sealKeyPkcs8, "base64url"), format: "der", type: "pkcs8" });
+  const jwk = crypto.createPublicKey(key).export({ format: "jwk" });
+  const raw = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, "base64url"), Buffer.from(jwk.y!, "base64url")]);
+  return compressP256(new Uint8Array(raw));
 }
 
-const P256 = { name: "ECDSA", namedCurve: "P-256" } as const;
+export const verificationMethod = () => `${config.issuerDid}#${config.sealKeyId}`;
 
-/** Reads the seal settings from the backend's env (Config.env). */
-export function sealSettingsFromEnv(env: Readonly<Record<string, string>>): SealSettings {
-  return { sealKeyPkcs8: env.SEAL_KEY_PKCS8 ?? "", issuerDid: env.ISSUER_DID ?? "", sealKeyId: env.SEAL_KEY_ID ?? "" };
+export async function sealCredential(credential: DiplomaCredential): Promise<SignedDiplomaCredential> {
+  return addEcdsaJcsProof(credential, { verificationMethod: verificationMethod(), sign: webCryptoSigner(await sealPrivateKey()) });
 }
 
-export function createSeal(settings: SealSettings): Seal {
-  if (!settings.sealKeyPkcs8) throw new Error("SEAL_KEY_PKCS8 is empty. Run `npm run setup`.");
-  if (!settings.issuerDid.startsWith("did:")) throw new Error("ISSUER_DID must be a DID.");
-  if (!settings.sealKeyId || /[#\s]/.test(settings.sealKeyId)) throw new Error("SEAL_KEY_ID must be a non-empty id without '#' or spaces.");
-
-  const pkcs8 = fromBase64Url(settings.sealKeyPkcs8);
-  // The signing key is not extractable. A second, extractable import exists only to derive the public key.
-  let signingKey: Promise<CryptoKey> | undefined;
-  let publicKey: Promise<Uint8Array> | undefined;
-
-  const loadSigningKey = () => (signingKey ??= crypto.subtle.importKey("pkcs8", pkcs8, P256, false, ["sign"]));
-
-  const verificationMethod = () => `${settings.issuerDid}#${settings.sealKeyId}`;
-
+/** did:web document of the issuer (served at /.well-known/did.json). */
+export function didDocument() {
+  const vm = verificationMethod();
   return {
-    verificationMethod,
-
-    async sealCredential(credential) {
-      if (credential.proof) throw new Error("credential is already sealed");
-      const sealed = await addEcdsaJcsProof(
-        credential as DiplomaCredential & Record<string, unknown>,
-        await loadSigningKey(),
-        verificationMethod(),
-      );
-      return sealed as SealedDiplomaCredential;
-    },
-
-    sealPublicKey() {
-      publicKey ??= (async () => {
-        const key = await crypto.subtle.importKey("pkcs8", pkcs8, P256, true, ["sign"]);
-        const jwk = await crypto.subtle.exportKey("jwk", key);
-        if (!jwk.x || !jwk.y) throw new Error("SEAL_KEY_PKCS8 is not a P-256 key");
-        const raw = new Uint8Array(65);
-        raw[0] = 4;
-        raw.set(fromBase64Url(jwk.x), 1);
-        raw.set(fromBase64Url(jwk.y), 33);
-        return compressP256(raw);
-      })();
-      return publicKey;
-    },
+    "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
+    id: config.issuerDid,
+    verificationMethod: [{ id: vm, type: "Multikey", controller: config.issuerDid, publicKeyMultibase: p256ToMultikey(sealPublicKey()) }],
+    assertionMethod: [vm],
   };
 }

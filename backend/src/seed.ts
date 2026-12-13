@@ -1,48 +1,34 @@
-// Demo staff accounts. Owner: Rinor.
-// Runs only when DEMO_MODE=1. Every demo account uses DEMO_PASSWORD from the local .env.
-// The password is never logged.
+import { hashPassword, verifyPassword } from "./auth";
+import { config } from "./config";
+import { pool } from "./db";
+import { DEMO_USERS, PROGRAMS } from "./demoData";
 
-import { hashPassword, verifyPassword, type Role } from "./auth.ts";
-
-export type QueryFn = <R = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<{ rows: R[] }>;
-
-export interface DemoStaff {
-  email: string;
-  fullName: string;
-  role: Role;
-  facultyCode: string | null;
-}
-
-/** Fictional people only. */
-export const DEMO_STAFF: readonly DemoStaff[] = [
-  { email: "referent@uni-demo.test", fullName: "Arta Referentja", role: "referent", facultyCode: "FIEK" },
-  { email: "dekani@uni-demo.test", fullName: "Besnik Dekani", role: "dean", facultyCode: "FIEK" },
-  { email: "rektori@uni-demo.test", fullName: "Drita Rektorja", role: "rector", facultyCode: null },
-  { email: "admin@uni-demo.test", fullName: "Gent Administratori", role: "admin", facultyCode: null },
-];
-
-/**
- * Creates the demo accounts that are missing, and resets the password of existing ones
- * when DEMO_PASSWORD has changed. Returns the emails that were created or updated.
- */
-export async function seedDemoStaff(query: QueryFn, demoPassword: string): Promise<string[]> {
-  if (!demoPassword) throw new Error("DEMO_PASSWORD is empty. Run `npm run setup`.");
-  const changed: string[] = [];
-  for (const u of DEMO_STAFF) {
-    const { rows } = await query<{ id: number; password_hash: string }>(
-      "SELECT id, password_hash FROM users WHERE email = $1",
-      [u.email],
+/** Programme register and demo staff accounts (password: KADIS_DEMO_PASSWORD from .env). */
+export async function seed(): Promise<void> {
+  for (const p of PROGRAMS) {
+    await pool.query(
+      `INSERT INTO programs (code, faculty_code, faculty, name, level, eqf_level, required_ects, degree_title,
+                             accreditation_decision, accredited_from, accredited_until)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (code) DO UPDATE SET faculty = EXCLUDED.faculty, name = EXCLUDED.name, level = EXCLUDED.level,
+         eqf_level = EXCLUDED.eqf_level, required_ects = EXCLUDED.required_ects, degree_title = EXCLUDED.degree_title,
+         accreditation_decision = EXCLUDED.accreditation_decision, accredited_from = EXCLUDED.accredited_from,
+         accredited_until = EXCLUDED.accredited_until`,
+      [p.code, p.facultyCode, p.faculty, p.name, p.level, p.eqfLevel, p.requiredEcts, p.degreeTitle, p.decision, p.from, p.until],
     );
+  }
+  for (const u of DEMO_USERS) {
+    const { rows } = await pool.query<{ id: number; password_hash: string }>("SELECT id, password_hash FROM users WHERE email = $1", [u.email]);
     if (!rows[0]) {
-      await query(
-        "INSERT INTO users (email, full_name, role, faculty_code, password_hash) VALUES ($1, $2, $3, $4, $5)",
-        [u.email, u.fullName, u.role, u.facultyCode, hashPassword(demoPassword)],
-      );
-      changed.push(u.email);
-    } else if (!verifyPassword(demoPassword, rows[0].password_hash)) {
-      await query("UPDATE users SET password_hash = $2 WHERE id = $1", [rows[0].id, hashPassword(demoPassword)]);
-      changed.push(u.email);
+      await pool.query("INSERT INTO users (email, full_name, role, faculty_code, password_hash) VALUES ($1, $2, $3, $4, $5)", [
+        u.email,
+        u.fullName,
+        u.role,
+        u.facultyCode,
+        hashPassword(config.demoPassword),
+      ]);
+    } else if (!verifyPassword(config.demoPassword, rows[0].password_hash)) {
+      await pool.query("UPDATE users SET password_hash = $2 WHERE id = $1", [rows[0].id, hashPassword(config.demoPassword)]);
     }
   }
-  return changed;
 }

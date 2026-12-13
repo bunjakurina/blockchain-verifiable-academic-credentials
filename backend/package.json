@@ -2,26 +2,31 @@
   "name": "@academic/backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Backend: SEMS intake, approval workflow, sealing, anchoring, PDF, verification copies, audit log and read-only RPC gateway",
+  "description": "Backend-i i KADIS: lidhësi me SEMS, rrjedha e miratimit, vula, ankorimi në blockchain, PDF, kopjet e verifikimit dhe porta RPC vetëm-lexim",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "sems:seed": "tsx scripts/sems-seed.ts",
+    "e2e": "tsx scripts/e2e.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@academic/shared": "*",
     "@fastify/cookie": "^11.0.2",
+    "@fastify/static": "^8.2.0",
+    "@academic/shared": "*",
     "dotenv": "^16.4.7",
     "ethers": "^6.17.0",
     "fastify": "^5.4.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.16.0",
+    "qrcode": "^1.5.4",
     "tsx": "^4.19.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
     "@types/pg": "^8.15.4",
-    "typescript": "~5.9"
+    "@types/qrcode": "^1.5.5",
+    "typescript": "~5.9.3"
   }
 }

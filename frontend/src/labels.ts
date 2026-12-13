@@ -53,3 +53,30 @@ export function statusLabel(status: string | number): StatusLabel {
   }
   return CASE_STATUS[status as CaseStatus] ?? { label: status, tone: "neutral" };
 }
+
+export const AUDIT_ACTIONS: Record<string, string> = {
+  "sems.received": "U pranua nga lidhësi SEMS",
+  "sems.rejected": "Lidhësi SEMS e refuzoi",
+  "diploma.submitted": "Referenti e dërgoi te dekani",
+  "diploma.dean_approved": "Dekani e miratoi",
+  "diploma.rector_approved": "Rektori e miratoi",
+  "diploma.sealed": "U vulos elektronikisht (ecdsa-jcs-2019)",
+  "diploma.anchored": "U ankorua në blockchain",
+  "diploma.issued": "U lëshua: PDF-ja dhe kopja e verifikimit",
+  "diploma.issue_failed": "Lëshimi dështoi",
+  "diploma.retry": "Lëshimi u rinis",
+  "diploma.rejected": "U refuzua",
+  "diploma.revoked": "U revokua në blockchain",
+  "diploma.pdf_downloaded": "U shkarkua PDF-ja",
+  "auth.login": "Hyrje në sistem",
+};
+
+export const fmtDate = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+};
+export const fmtDateTime = (value: string | number | Date) => {
+  const d = new Date(value);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};

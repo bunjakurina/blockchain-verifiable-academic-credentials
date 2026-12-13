@@ -1,107 +1,92 @@
-// Contract ABIs (human-readable, only what readers need) and typed read helpers. Owner: Rinor.
-// Runs in the browser (the verifier) and in Node (the backend).
-
-import { Contract, JsonRpcProvider, Network, type ContractRunner } from "ethers";
+// ABIs of the KADIS contracts (human-readable form) and typed read helpers.
+import { Contract, JsonRpcProvider, Network, decodeBytes32String, type ContractRunner } from "ethers";
 
 export const INSTITUTION_REGISTRY_ABI = [
-  "function getInstitution(uint256 institutionId) view returns (tuple(uint256 id, string name, string metadataCid, address admin, uint8 status, uint64 registeredAt))",
-  "function getInstitutionDid(uint256 institutionId) view returns (string)",
-  "function idOfDid(string did) view returns (uint256)",
-  "function getSealKey(uint256 institutionId, string keyId) view returns (tuple(bytes publicKey, uint64 addedAt, uint64 revokedAt))",
-  "function isAuthorizedIssuer(address issuer) view returns (bool)",
-  "function activeInstitutionOf(address issuer) view returns (uint256)",
-  "function getIssuerInstitution(address issuer) view returns (uint256)",
-  "function isVerifier(address account) view returns (bool)",
-  "event InstitutionRegistered(uint256 indexed institutionId, string name, string metadataCid, address indexed admin)",
-  "event InstitutionSuspended(uint256 indexed institutionId, address indexed by)",
-  "event InstitutionReinstated(uint256 indexed institutionId, address indexed by)",
-  "event InstitutionDidSet(uint256 indexed institutionId, string did)",
-  "event SealKeyAdded(uint256 indexed institutionId, string keyId, bytes publicKey)",
-  "event SealKeyRevoked(uint256 indexed institutionId, string keyId)",
-  "error UnknownInstitution(uint256 institutionId)",
+  "function GOVERNOR_ROLE() view returns (bytes32)",
+  "function institutionCount() view returns (uint32)",
+  "function addInstitution(string did, string name) returns (uint32)",
+  "function setInstitutionActive(uint32 id, bool active)",
+  "function addIssuer(uint32 id, address issuer)",
+  "function removeIssuer(address issuer)",
+  "function addSealKey(uint32 id, string keyId, bytes publicKey)",
+  "function revokeSealKey(uint32 id, string keyId)",
+  "function getSealKey(uint32 id, string keyId) view returns (tuple(bytes publicKey, uint64 addedAt, uint64 revokedAt))",
+  "function institutionOf(address issuer) view returns (uint32)",
+  "function activeInstitutionOf(address issuer) view returns (uint32)",
+  "function idOfDid(string did) view returns (uint32)",
+  "function getInstitution(uint32 id) view returns (tuple(string did, string name, bool active, uint64 registeredAt))",
+  "event InstitutionAdded(uint32 indexed id, string did, string name)",
+  "event InstitutionStatusChanged(uint32 indexed id, bool active)",
+  "event IssuerAdded(uint32 indexed id, address indexed issuer)",
+  "event IssuerRemoved(uint32 indexed id, address indexed issuer)",
+  "event SealKeyAdded(uint32 indexed id, string keyId, bytes publicKey)",
+  "event SealKeyRevoked(uint32 indexed id, string keyId)",
+  "error EmptyValue()",
+  "error UnknownInstitution(uint32 id)",
+  "error DidAlreadyRegistered(string did)",
+  "error IssuerAlreadyAssigned(address issuer, uint32 id)",
+  "error NotAnIssuer(address issuer)",
+  "error InvalidPublicKey()",
+  "error SealKeyExists(uint32 id, string keyId)",
+  "error UnknownSealKey(uint32 id, string keyId)",
 ] as const;
 
-export const CREDENTIAL_REGISTRY_ABI = [
-  "function issueCredential(uint256 institutionId, bytes32 studentIdHash, string title, bytes32 docHash, string ipfsCid, uint64 expiresAt) returns (uint256)",
-  "function revokeCredential(uint256 id, string revokeReason)",
-  "function getCredential(uint256 id) view returns (tuple(uint256 id, uint256 institutionId, bytes32 studentIdHash, string title, bytes32 docHash, string ipfsCid, uint8 status, uint64 issuedAt, uint64 expiresAt, address issuer, uint64 revokedAt, string revokeReason))",
-  "function getByDocHash(bytes32 docHash) view returns (uint256)",
-  "function computeStatus(uint256 id) view returns (uint8)",
-  "function getCredentialInstitution(uint256 id) view returns (uint256 institutionId, address issuer)",
+export const DIPLOMA_REGISTRY_ABI = [
+  "function institutions() view returns (address)",
   "function totalIssued() view returns (uint256)",
   "function totalRevoked() view returns (uint256)",
-  "event CredentialIssued(uint256 indexed id, uint256 indexed institutionId, address indexed issuer, bytes32 studentIdHash, string title, bytes32 docHash, string ipfsCid, uint64 expiresAt)",
-  "event CredentialRevoked(uint256 indexed id, address indexed issuer, string revokeReason)",
-  "event StatusChanged(uint256 indexed id, uint8 status)",
+  "function issue(bytes32 digest)",
+  "function issueBatch(bytes32[] digests)",
+  "function revoke(bytes32 digest, bytes32 reason, bytes32 replacedBy)",
+  "function getRecord(bytes32 digest) view returns (tuple(uint32 institutionId, address issuer, uint64 issuedAt, uint8 status, uint64 revokedAt, bytes32 reason, bytes32 replacedBy))",
+  "event DiplomaIssued(bytes32 indexed digest, uint32 indexed institutionId, address indexed issuer)",
+  "event DiplomaRevoked(bytes32 indexed digest, uint32 indexed institutionId, bytes32 reason, bytes32 replacedBy)",
+  "error NotAnActiveIssuer(address account)",
+  "error EmptyDigest()",
+  "error AlreadyRecorded(bytes32 digest)",
+  "error UnknownDiploma(bytes32 digest)",
+  "error AlreadyRevoked(bytes32 digest)",
+  "error WrongInstitution(bytes32 digest, uint32 institutionId)",
 ] as const;
 
-export const VERIFICATION_LOG_ABI = [
-  "function verifyCredential(uint256 credentialId, bytes32 docHash) returns (uint8)",
-  "function getVerificationCount(uint256 credentialId) view returns (uint256)",
-  "event CredentialVerified(uint256 indexed credentialId, address indexed verifier, bytes32 docHash, uint8 result)",
-] as const;
-
-export enum InstitutionStatus {
+export enum RecordStatus {
   None = 0,
-  Pending = 1,
-  Approved = 2,
-  Suspended = 3,
-  Closed = 4,
+  Active = 1,
+  Revoked = 2,
 }
 
-export enum CredentialStatus {
-  None = 0,
-  Issued = 1,
-  Active = 2,
-  Suspended = 3,
-  Revoked = 4,
-  Expired = 5,
-}
-
-export interface ChainCredential {
-  id: number;
+export interface ChainRecord {
   institutionId: number;
-  studentIdHash: string;
-  title: string;
-  docHash: string;
-  ipfsCid: string;
-  /** Stored status. */
-  storedStatus: CredentialStatus;
-  /** computeStatus(): Revoked wins, then expiry, otherwise the stored status. */
-  status: CredentialStatus;
-  issuedAt: number;
-  expiresAt: number;
   issuer: string;
+  issuedAt: number;
+  status: RecordStatus;
   revokedAt: number;
-  revokeReason: string;
+  reason: string;
+  replacedBy: string;
 }
 
-export interface ChainInstitution {
+export interface Institution {
   id: number;
-  name: string;
   did: string;
-  admin: string;
-  status: InstitutionStatus;
+  name: string;
+  active: boolean;
   registeredAt: number;
 }
 
 export interface SealKeyRecord {
   publicKey: string;
-  /** 0 when the institution has no key with that id. */
   addedAt: number;
-  /** 0 while the key is valid. */
   revokedAt: number;
 }
 
-/** Where readers look: the chain id and the three contract addresses. */
+/** Where the verifier looks: the chain id and the two registry addresses. */
 export interface ChainConfig {
   chainId: number;
+  diplomaRegistry: string;
   institutionRegistry: string;
-  credentialRegistry: string;
-  verificationLog: string;
 }
 
-/** Revocation reasons stored on chain as text, with their Albanian labels. */
+/** Revocation reasons stored on chain as bytes32 text, with their Albanian labels. */
 export const REVOCATION_REASONS: Record<string, string> = {
   "data-error": "Gabim në të dhëna",
   replaced: "Zëvendësuar me diplomë të korrigjuar",
@@ -112,59 +97,47 @@ export const REVOCATION_REASONS: Record<string, string> = {
 
 export const ZERO_HASH = "0x" + "0".repeat(64);
 
-/** A provider for a fixed chain (no network detection), one request per call. */
+function reasonText(value: string): string {
+  try {
+    return decodeBytes32String(value);
+  } catch {
+    return value;
+  }
+}
+
+/** A provider for a read-only RPC gateway: fixed chain id, one request per call. */
 export function createReadProvider(rpcUrl: string, chainId: number): JsonRpcProvider {
   const network = Network.from(chainId);
   return new JsonRpcProvider(rpcUrl, network, { staticNetwork: network, batchMaxCount: 1 });
 }
 
-export const institutionRegistry = (address: string, runner: ContractRunner) =>
-  new Contract(address, INSTITUTION_REGISTRY_ABI, runner);
+export function diplomaRegistry(address: string, runner: ContractRunner) {
+  return new Contract(address, DIPLOMA_REGISTRY_ABI, runner);
+}
 
-export const credentialRegistry = (address: string, runner: ContractRunner) =>
-  new Contract(address, CREDENTIAL_REGISTRY_ABI, runner);
+export function institutionRegistry(address: string, runner: ContractRunner) {
+  return new Contract(address, INSTITUTION_REGISTRY_ABI, runner);
+}
 
-export const verificationLog = (address: string, runner: ContractRunner) =>
-  new Contract(address, VERIFICATION_LOG_ABI, runner);
-
-export async function readCredential(registry: Contract, id: number | bigint): Promise<ChainCredential> {
-  const [c, status] = await Promise.all([registry.getCredential(id), registry.computeStatus(id)]);
+export async function readRecord(registry: Contract, digest: string): Promise<ChainRecord> {
+  const r = await registry.getRecord(digest);
   return {
-    id: Number(c.id),
-    institutionId: Number(c.institutionId),
-    studentIdHash: c.studentIdHash,
-    title: c.title,
-    docHash: c.docHash,
-    ipfsCid: c.ipfsCid,
-    storedStatus: Number(c.status) as CredentialStatus,
-    status: Number(status) as CredentialStatus,
-    issuedAt: Number(c.issuedAt),
-    expiresAt: Number(c.expiresAt),
-    issuer: c.issuer,
-    revokedAt: Number(c.revokedAt),
-    revokeReason: c.revokeReason,
+    institutionId: Number(r.institutionId),
+    issuer: r.issuer,
+    issuedAt: Number(r.issuedAt),
+    status: Number(r.status) as RecordStatus,
+    revokedAt: Number(r.revokedAt),
+    reason: reasonText(r.reason),
+    replacedBy: r.replacedBy,
   };
 }
 
-/** The credential recorded for a document hash, or null when that hash was never issued. */
-export async function readCredentialByDocHash(registry: Contract, docHash: string): Promise<ChainCredential | null> {
-  const id: bigint = await registry.getByDocHash(docHash);
-  return id === 0n ? null : readCredential(registry, id);
+export async function readInstitution(registry: Contract, id: number): Promise<Institution> {
+  const i = await registry.getInstitution(id);
+  return { id, did: i.did, name: i.name, active: i.active, registeredAt: Number(i.registeredAt) };
 }
 
-export async function readInstitution(registry: Contract, id: number | bigint): Promise<ChainInstitution> {
-  const [i, did] = await Promise.all([registry.getInstitution(id), registry.getInstitutionDid(id)]);
-  return {
-    id: Number(i.id),
-    name: i.name,
-    did,
-    admin: i.admin,
-    status: Number(i.status) as InstitutionStatus,
-    registeredAt: Number(i.registeredAt),
-  };
-}
-
-export async function readSealKey(registry: Contract, institutionId: number | bigint, keyId: string): Promise<SealKeyRecord> {
+export async function readSealKey(registry: Contract, institutionId: number, keyId: string): Promise<SealKeyRecord> {
   const k = await registry.getSealKey(institutionId, keyId);
   return { publicKey: k.publicKey, addedAt: Number(k.addedAt), revokedAt: Number(k.revokedAt) };
 }

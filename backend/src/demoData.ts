@@ -1,91 +1,211 @@
-// Demo data for the SEMS connector. Owner: Rina.
-// Every programme, person, student ID and accreditation decision here is fictional.
+// Demo data. Every person, student ID and accreditation decision here is fictional.
+import type { Role } from "./auth";
 
-import type { ProgramRow, SemsGraduation } from "./sems.ts";
+export const DEMO_USERS: { email: string; fullName: string; role: Role; facultyCode: string | null }[] = [
+  { email: "referenti@fiek.uni-pr.test", fullName: "Referenti i FIEK (demo)", role: "referent", facultyCode: "FIEK" },
+  { email: "dekani@fiek.uni-pr.test", fullName: "Dekani i FIEK (demo)", role: "dean", facultyCode: "FIEK" },
+  { email: "rektori@uni-pr.test", fullName: "Rektori i UP (demo)", role: "rector", facultyCode: null },
+  { email: "admin@uni-pr.test", fullName: "Administratori i KADIS (demo)", role: "admin", facultyCode: null },
+];
 
-const FACULTY = "Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike";
-const AGENCY = "Agjencia Demo e Akreditimit";
+const FIEK = "Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike";
 
-/** Three fictional programmes. Telekomunikacion's accreditation ended on 2025-09-30. */
-export const DEMO_PROGRAMS: readonly ProgramRow[] = [
+export interface ProgramSeed {
+  code: string;
+  facultyCode: string;
+  faculty: string;
+  name: string;
+  level: "Bachelor" | "Master" | "Doktoraturë";
+  eqfLevel: number;
+  requiredEcts: number;
+  degreeTitle: string;
+  decision: string;
+  from: string;
+  until: string;
+}
+
+export const PROGRAMS: ProgramSeed[] = [
   {
-    code: "FIEK-BSC-SK",
-    faculty_code: "FIEK",
-    faculty: FACULTY,
-    name: "Shkenca Kompjuterike",
+    code: "FIEK-BSC-IKS",
+    facultyCode: "FIEK",
+    faculty: FIEK,
+    name: "Inxhinieri Kompjuterike dhe Softuerike",
     level: "Bachelor",
-    eqf_level: 6,
-    required_ects: 180,
-    degree_title: "Bachelor i Shkencave (BSc) në Shkenca Kompjuterike",
-    accreditation_agency: AGENCY,
-    accreditation_decision: "ADA-DEMO-2023/011",
-    accredited_from: "2023-10-01",
-    accredited_until: "2028-09-30",
-  },
-  {
-    code: "FIEK-MSC-SK",
-    faculty_code: "FIEK",
-    faculty: FACULTY,
-    name: "Shkenca Kompjuterike",
-    level: "Master",
-    eqf_level: 7,
-    required_ects: 120,
-    degree_title: "Master i Shkencave (MSc) në Shkenca Kompjuterike",
-    accreditation_agency: AGENCY,
-    accreditation_decision: "ADA-DEMO-2024/007",
-    accredited_from: "2024-10-01",
-    accredited_until: "2029-09-30",
+    eqfLevel: 6,
+    requiredEcts: 180,
+    degreeTitle: "Bachelor i Shkencave Inxhinierike (BSc) në Inxhinieri Kompjuterike dhe Softuerike",
+    decision: "AKA-DEMO-2024/017",
+    from: "2024-10-01",
+    until: "2029-09-30",
   },
   {
     code: "FIEK-BSC-TEL",
-    faculty_code: "FIEK",
-    faculty: FACULTY,
+    facultyCode: "FIEK",
+    faculty: FIEK,
     name: "Telekomunikacion",
     level: "Bachelor",
-    eqf_level: 6,
-    required_ects: 180,
-    degree_title: "Bachelor i Shkencave Inxhinierike (BSc) në Telekomunikacion",
-    accreditation_agency: AGENCY,
-    accreditation_decision: "ADA-DEMO-2020/032",
-    accredited_from: "2020-10-01",
-    accredited_until: "2025-09-30",
+    eqfLevel: 6,
+    requiredEcts: 180,
+    degreeTitle: "Bachelor i Shkencave Inxhinierike (BSc) në Telekomunikacion",
+    decision: "AKA-DEMO-2023/044",
+    from: "2023-10-01",
+    until: "2028-09-30",
+  },
+  {
+    code: "FIEK-BSC-EEN",
+    facultyCode: "FIEK",
+    faculty: FIEK,
+    name: "Elektroenergjetikë",
+    level: "Bachelor",
+    eqfLevel: 6,
+    requiredEcts: 180,
+    degreeTitle: "Bachelor i Shkencave Inxhinierike (BSc) në Elektroenergjetikë",
+    decision: "AKA-DEMO-2023/045",
+    from: "2023-10-01",
+    until: "2028-09-30",
+  },
+  {
+    code: "FIEK-MSC-IKS",
+    facultyCode: "FIEK",
+    faculty: FIEK,
+    name: "Inxhinieri Kompjuterike dhe Softuerike",
+    level: "Master",
+    eqfLevel: 7,
+    requiredEcts: 120,
+    degreeTitle: "Master i Shkencave Inxhinierike (MSc) në Inxhinieri Kompjuterike dhe Softuerike",
+    decision: "AKA-DEMO-2024/018",
+    from: "2024-10-01",
+    until: "2029-09-30",
+  },
+  {
+    code: "FIEK-BSC-PIL",
+    facultyCode: "FIEK",
+    faculty: FIEK,
+    name: "Program pilot (demo, akreditim i skaduar)",
+    level: "Bachelor",
+    eqfLevel: 6,
+    requiredEcts: 180,
+    degreeTitle: "Bachelor (program pilot)",
+    decision: "AKA-DEMO-2020/099",
+    from: "2020-10-01",
+    until: "2025-09-30",
   },
 ];
 
-/**
- * Seven fictional graduates, A001 to A007. A001-A005 are valid.
- * A006 graduated after Telekomunikacion's accreditation ended. A007 has too few ECTS.
- */
-export const DEMO_GRADUATIONS: readonly SemsGraduation[] = [
-  graduate("A001", "Albina", "Krasniqi", "2003-04-12", "Prishtinë", "FIEK-BSC-SK", 180, 9.12, "2026-07-03"),
-  graduate("A002", "Driton", "Berisha", "2002-11-05", "Prizren", "FIEK-BSC-SK", 184, 8.47, "2026-07-03"),
-  graduate("A003", "Elira", "Gashi", "2000-02-20", "Pejë", "FIEK-MSC-SK", 120, 9.6, "2026-09-18", "Verifikimi i diplomave me blockchain privat"),
-  graduate("A004", "Faton", "Hoxha", "2001-08-30", "Gjakovë", "FIEK-MSC-SK", 122, 8.05, "2026-09-18", "Sistemet e rekomandimit për bibliotekat"),
-  graduate("A005", "Genta", "Morina", "2002-06-14", "Mitrovicë", "FIEK-BSC-TEL", 180, 8.9, "2025-07-04"),
-  graduate("A006", "Hekuran", "Shala", "2003-01-09", "Ferizaj", "FIEK-BSC-TEL", 181, 7.84, "2026-07-03"),
-  graduate("A007", "Ilirjana", "Rexhepi", "2003-03-27", "Gjilan", "FIEK-BSC-SK", 170, 8.21, "2026-07-03"),
+/** What SEMS sends when a student has finished all obligations. */
+export interface SemsGraduation {
+  semsRef: string;
+  student: { studentId: string; givenName: string; familyName: string; birthDate: string; birthPlace: string };
+  programCode: string;
+  ectsCompleted: number;
+  averageGrade: number;
+  thesisTitle?: string;
+  completionDate: string;
+  allExamsPassed: boolean;
+}
+
+const GIVEN_NAMES = ["Albana", "Besart", "Dafina", "Egzon", "Fjolla", "Granit", "Hana", "Kushtrim", "Liridona", "Mentor", "Njomza", "Rron", "Shqipe", "Valon", "Vjosa", "Yll"];
+const FAMILY_NAMES = ["Ahmeti", "Bytyqi", "Dervishi", "Halimi", "Ibrahimi", "Jashari", "Kastrati", "Limani", "Mustafa", "Osmani", "Rexhepi", "Sylejmani", "Tahiri", "Zeqiri"];
+const PLACES = ["Prishtinë", "Prizren", "Pejë", "Gjilan", "Ferizaj", "Mitrovicë", "Gjakovë", "Vushtrri", "Podujevë"];
+const THESES = [
+  "Sistem për menaxhimin e energjisë në ndërtesa të mençura",
+  "Analiza e sigurisë së aplikacioneve web me testim të automatizuar",
+  "Optimizimi i rrjeteve optike në zona rurale",
+  "Njohja e të folurit në gjuhën shqipe me rrjete neurale",
+  "Monitorimi i cilësisë së ajrit me sensorë IoT",
 ];
 
-function graduate(
-  studentId: string,
-  givenName: string,
-  familyName: string,
-  birthDate: string,
-  birthPlace: string,
-  programCode: string,
-  ectsCompleted: number,
-  averageGrade: number,
-  completionDate: string,
-  thesisTitle?: string,
-): SemsGraduation {
+/** A new fictional graduate with a unique SEMS reference, for trying the workflow again. */
+export function randomGraduation(): SemsGraduation {
+  const pick = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const program = pick(PROGRAMS.filter((p) => p.code !== "FIEK-BSC-PIL"));
+  const birthYear = program.level === "Master" ? 2000 + Math.floor(Math.random() * 3) : 2003 + Math.floor(Math.random() * 2);
   return {
-    semsRef: `SEMS-DEMO-${studentId}`,
-    student: { studentId, givenName, familyName, birthDate, birthPlace },
-    programCode,
-    ectsCompleted,
-    averageGrade,
-    completionDate,
+    semsRef: `SEMS-FIEK-2026-R${Date.now().toString(36).toUpperCase()}`,
+    student: {
+      studentId: `FIEK-2023-${1000 + Math.floor(Math.random() * 9000)}`,
+      givenName: pick(GIVEN_NAMES),
+      familyName: pick(FAMILY_NAMES),
+      birthDate: `${birthYear}-${pad(1 + Math.floor(Math.random() * 12))}-${pad(1 + Math.floor(Math.random() * 28))}`,
+      birthPlace: pick(PLACES),
+    },
+    programCode: program.code,
+    ectsCompleted: program.requiredEcts + Math.floor(Math.random() * 4),
+    averageGrade: Math.round((7 + Math.random() * 3) * 100) / 100,
+    thesisTitle: pick(THESES),
+    completionDate: `2026-07-${pad(10 + Math.floor(Math.random() * 6))}`,
     allExamsPassed: true,
-    ...(thesisTitle ? { thesisTitle } : {}),
   };
 }
+
+export const DEMO_GRADUATIONS: SemsGraduation[] = [
+  {
+    semsRef: "SEMS-FIEK-2026-0001",
+    student: { studentId: "FIEK-2023-0117", givenName: "Arta", familyName: "Krasniqi", birthDate: "2004-04-15", birthPlace: "Prishtinë" },
+    programCode: "FIEK-BSC-IKS",
+    ectsCompleted: 180,
+    averageGrade: 9.12,
+    thesisTitle: "Verifikimi i diplomave me kredenciale të verifikueshme dhe blockchain",
+    completionDate: "2026-07-10",
+    allExamsPassed: true,
+  },
+  {
+    semsRef: "SEMS-FIEK-2026-0002",
+    student: { studentId: "FIEK-2023-0254", givenName: "Driton", familyName: "Berisha", birthDate: "2004-09-02", birthPlace: "Prizren" },
+    programCode: "FIEK-BSC-TEL",
+    ectsCompleted: 182,
+    averageGrade: 8.47,
+    thesisTitle: "Planifikimi i rrjeteve 5G në zona urbane",
+    completionDate: "2026-07-12",
+    allExamsPassed: true,
+  },
+  {
+    semsRef: "SEMS-FIEK-2026-0003",
+    student: { studentId: "FIEK-M-2024-0031", givenName: "Blerina", familyName: "Gashi", birthDate: "2001-01-20", birthPlace: "Pejë" },
+    programCode: "FIEK-MSC-IKS",
+    ectsCompleted: 120,
+    averageGrade: 9.65,
+    thesisTitle: "Zbulimi i anomalive në rrjete kompjuterike me mësim të thellë",
+    completionDate: "2026-09-25",
+    allExamsPassed: true,
+  },
+  {
+    semsRef: "SEMS-FIEK-2026-0004",
+    student: { studentId: "FIEK-2023-0388", givenName: "Ilir", familyName: "Hoxha", birthDate: "2003-11-08", birthPlace: "Gjilan" },
+    programCode: "FIEK-BSC-EEN",
+    ectsCompleted: 180,
+    averageGrade: 7.86,
+    thesisTitle: "Integrimi i energjisë diellore në rrjetin e shpërndarjes",
+    completionDate: "2026-07-15",
+    allExamsPassed: true,
+  },
+  {
+    semsRef: "SEMS-FIEK-2026-0005",
+    student: { studentId: "FIEK-2023-0412", givenName: "Era", familyName: "Morina", birthDate: "2004-06-30", birthPlace: "Ferizaj" },
+    programCode: "FIEK-BSC-IKS",
+    ectsCompleted: 181,
+    averageGrade: 8.93,
+    thesisTitle: "Aplikacion mobil për transportin publik në Prishtinë",
+    completionDate: "2026-07-10",
+    allExamsPassed: true,
+  },
+  {
+    semsRef: "SEMS-FIEK-2026-0006",
+    student: { studentId: "FIEK-2022-0599", givenName: "Gent", familyName: "Shala", birthDate: "2003-03-12", birthPlace: "Mitrovicë" },
+    programCode: "FIEK-BSC-PIL",
+    ectsCompleted: 180,
+    averageGrade: 8.1,
+    completionDate: "2026-07-14",
+    allExamsPassed: true,
+  },
+  {
+    semsRef: "SEMS-FIEK-2026-0007",
+    student: { studentId: "FIEK-2023-0630", givenName: "Lirie", familyName: "Kelmendi", birthDate: "2004-12-01", birthPlace: "Gjakovë" },
+    programCode: "FIEK-BSC-IKS",
+    ectsCompleted: 172,
+    averageGrade: 8.75,
+    completionDate: "2026-07-10",
+    allExamsPassed: true,
+  },
+];

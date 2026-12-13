@@ -1,87 +1,94 @@
-// Staff endpoints for diploma cases: list, detail, workflow actions and the PDF. Owner: Rina.
-// Every route needs a signed-in staff user (requireUser, Rinor). What each role may do is decided
-// by allowedActions in issuance.ts. In demo mode, POST /api/demo/sems-seed loads the fictional SEMS cases.
-
+// Staff endpoints: sign-in, diploma cases and their workflow, PDF download, audit trail, demo data.
 import type { FastifyInstance } from "fastify";
-import { requireUser } from "../auth.ts";
-import { ChainService } from "../chain.ts";
-import type { Config } from "../config.ts";
-import type { Pool } from "../db.ts";
-import { HttpError } from "../errors.ts";
-import { ACTIONS, type Action, createIssuance, type IssuanceDeps } from "../issuance.ts";
-import { DEMO_GRADUATIONS, DEMO_PROGRAMS } from "../demoData.ts";
-import { createSeal, type Seal, sealSettingsFromEnv } from "../seal.ts";
-import { intakeGraduation, seedPrograms } from "../sems.ts";
-import { createStorage } from "../storage.ts";
+import { audit, verifyAuditChain, type AuditRow } from "../audit";
+import {
+  SESSION_COOKIE,
+  checkLoginRate,
+  clearLoginFailures,
+  createSession,
+  recordLoginFailure,
+  requireRole,
+  requireUser,
+  sessionCookieOptions,
+  verifyPassword,
+  type Role,
+  type SessionUser,
+} from "../auth";
+import type { ChainService } from "../chain";
+import { config } from "../config";
+import { pool } from "../db";
+import { DEMO_GRADUATIONS, randomGraduation } from "../demoData";
+import { HttpError } from "../errors";
+import { ACTIONS, actorName, diplomaDetail, diplomaPdf, listDiplomas, performAction, type Action } from "../issuance";
+import { intakeGraduation } from "../sems";
 
-export interface StaffRouteDeps extends Partial<Omit<IssuanceDeps, "config" | "pool">> {
-  config: Config;
-  pool: Pool;
-}
-
-export async function staffRoutes(app: FastifyInstance, deps: StaffRouteDeps) {
-  const { config, pool } = deps;
-  const secret = config.env.SESSION_SECRET;
-  if (!secret) throw new Error("SESSION_SECRET is empty. Run `npm run setup`.");
-
-  // Created on first use, so the routes load even before the chain and the seal key are set up.
-  let chain: ChainService | undefined;
-  let seal: Seal | undefined;
-  const issuance = createIssuance({
-    ...deps,
-    config,
-    pool,
-    storage: deps.storage ?? createStorage(config.storageDir),
-    chain: deps.chain ?? (() => (chain ??= new ChainService(config))),
-    seal: deps.seal ?? (() => (seal ??= createSeal(sealSettingsFromEnv(config.env)))),
+export function staffRoutes(app: FastifyInstance, chain: ChainService) {
+  app.post("/api/auth/login", async (req, reply) => {
+    checkLoginRate(req.ip);
+    const { email, password } = (req.body ?? {}) as { email?: unknown; password?: unknown };
+    const { rows } = await pool.query<{ id: number; email: string; full_name: string; role: Role; password_hash: string }>(
+      "SELECT id, email, full_name, role, password_hash FROM users WHERE email = $1",
+      [String(email ?? "").trim().toLowerCase()],
+    );
+    const u = rows[0];
+    if (!u || !verifyPassword(String(password ?? ""), u.password_hash)) {
+      recordLoginFailure(req.ip);
+      throw new HttpError(401, "Email ose fjalëkalim i gabuar");
+    }
+    clearLoginFailures(req.ip);
+    const user: SessionUser = { id: u.id, email: u.email, fullName: u.full_name, role: u.role };
+    reply.setCookie(SESSION_COOKIE, createSession(user), sessionCookieOptions);
+    await audit(actorName(user), "auth.login", null);
+    return { user };
   });
 
-  const signedIn = requireUser(secret);
-
-  app.get<{ Querystring: { status?: string } }>("/api/diplomas", { preHandler: signedIn }, async (request) => {
-    const status = request.query.status || undefined;
-    return { diplomas: await issuance.listDiplomas(status), demoMode: config.demoMode };
+  app.post("/api/auth/logout", async (_req, reply) => {
+    reply.clearCookie(SESSION_COOKIE, { path: "/" });
+    return { ok: true };
   });
 
-  app.get<{ Params: { id: string } }>("/api/diplomas/:id", { preHandler: signedIn }, async (request) => {
-    return issuance.diplomaDetail(request.params.id, request.user!);
+  app.get("/api/auth/me", async (req) => ({ user: req.user }));
+
+  app.get("/api/diplomas", async (req) => {
+    requireUser(req);
+    const { status } = req.query as { status?: string };
+    return { diplomas: await listDiplomas(status || undefined) };
   });
 
-  app.post<{ Params: { id: string; action: string }; Body: { reason?: unknown } | undefined }>(
-    "/api/diplomas/:id/:action",
-    { preHandler: signedIn },
-    async (request) => {
-      const { id, action } = request.params;
-      if (!ACTIONS.includes(action as Action)) throw new HttpError(404, "Veprim i panjohur");
-      await issuance.performAction(id, request.user!, action as Action, request.body ?? {});
-      return issuance.diplomaDetail(id, request.user!);
-    },
-  );
+  app.get("/api/diplomas/:id", async (req) => {
+    const { id } = req.params as { id: string };
+    return diplomaDetail(id, requireUser(req));
+  });
 
-  app.get<{ Params: { id: string } }>("/api/diplomas/:id/pdf", { preHandler: signedIn }, async (request, reply) => {
-    const { pdf, filename } = await issuance.diplomaPdf(request.params.id);
-    await deps.audit?.(`${request.user!.email} (${request.user!.role})`, "diploma.pdf_downloaded", request.params.id);
+  app.post("/api/diplomas/:id/:action", async (req) => {
+    const user = requireUser(req);
+    const { id, action } = req.params as { id: string; action: string };
+    if (!ACTIONS.includes(action as Action)) throw new HttpError(404, "Veprim i panjohur");
+    await performAction(id, user, action as Action, (req.body ?? {}) as { reason?: string; replacedBy?: string }, chain);
+    return diplomaDetail(id, user);
+  });
+
+  app.get("/api/diplomas/:id/pdf", async (req, reply) => {
+    const user = requireUser(req);
+    const { id } = req.params as { id: string };
+    const { pdf, filename } = await diplomaPdf(id);
+    await audit(actorName(user), "diploma.pdf_downloaded", id);
     return reply.type("application/pdf").header("content-disposition", `attachment; filename="${filename}"`).send(pdf);
   });
 
-  // Demo only: sends the fictional graduations in demoData.ts through the same SEMS intake as the real API.
-  if (config.demoMode) {
-    app.post("/api/demo/sems-seed", { preHandler: requireUser(secret, ["admin", "referent"]) }, async () => {
-      const envelope = deps.envelope;
-      if (!envelope) throw new HttpError(503, "Enkriptimi (envelope.ts) nuk është ende në main");
-      await seedPrograms(pool, DEMO_PROGRAMS);
-      const results = [];
-      for (const g of DEMO_GRADUATIONS) {
-        const r = await intakeGraduation(g, pool, envelope);
-        results.push({
-          semsRef: g.semsRef,
-          name: `${g.student.givenName} ${g.student.familyName}`,
-          status: r.status,
-          diplomaNumber: "diplomaNumber" in r ? r.diplomaNumber : undefined,
-          errors: "errors" in r ? r.errors : undefined,
-        });
-      }
-      return { results };
-    });
-  }
+  app.get("/api/audit", async (req) => {
+    requireRole(req, "admin", "rector");
+    const { rows } = await pool.query<AuditRow>("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200");
+    return { entries: rows, integrity: await verifyAuditChain() };
+  });
+
+  app.post("/api/demo/sems-seed", async (req) => {
+    const user = requireUser(req);
+    if (!config.demoMode) throw new HttpError(404, "Modaliteti demo është i çaktivizuar");
+    const { mode } = (req.body ?? {}) as { mode?: string };
+    const batch = mode === "random" ? [randomGraduation()] : DEMO_GRADUATIONS;
+    const results = [];
+    for (const g of batch) results.push({ semsRef: g.semsRef, name: `${g.student.givenName} ${g.student.familyName}`, ...(await intakeGraduation(g, `SEMS (demo, nga ${user.email})`)) });
+    return { results };
+  });
 }
