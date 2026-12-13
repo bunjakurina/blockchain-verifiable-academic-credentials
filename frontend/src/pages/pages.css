@@ -1,0 +1,35 @@
+/* Styles for the home, login and network pages (Rinor). Generic names so other pages may reuse them. */
+.hero { background: var(--navy); color: #fff; border-radius: var(--radius); padding: 36px 32px; margin-bottom: 18px; }
+.hero h1 { font-size: 1.9rem; }
+.hero p { max-width: 720px; opacity: 0.9; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.btn.btn-primary { background: var(--navy); color: #fff; }
+.btn.btn-primary:hover { background: var(--navy-2); }
+.btn.btn-primary:disabled { opacity: 0.6; cursor: default; }
+.btn.btn-ghost { background: transparent; border-color: var(--line); color: inherit; display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; margin-bottom: 8px; }
+.btn.btn-ghost:hover { background: var(--neutral-bg); }
+.grid { display: grid; gap: 18px; }
+.grid > .card { margin-bottom: 0; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.section { margin-bottom: 18px; }
+.step-num { width: 30px; height: 30px; border-radius: 50%; background: var(--info-bg); color: var(--info); display: grid; place-items: center; font-weight: 700; margin-bottom: 8px; }
+.small { font-size: 0.85rem; }
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.82rem; word-break: break-all; }
+.field { display: block; margin-bottom: 14px; font-size: 0.9rem; font-weight: 600; }
+.field input { display: block; width: 100%; margin-top: 6px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; box-sizing: border-box; }
+.alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; }
+.alert-bad { color: var(--bad); background: var(--bad-bg); }
+.alert-warn { color: var(--warn); background: var(--warn-bg); }
+.stat { font-size: 1.8rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.stat-label { color: var(--muted); font-size: 0.85rem; }
+.pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.login-wrap { max-width: 860px; margin: 0 auto; }
