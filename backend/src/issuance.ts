@@ -147,6 +147,22 @@ export function createIssuance(deps: IssuanceDeps) {
     return rows[0];
   }
 
+  /** Audit entries for one case, oldest first. Empty until audit.ts (#34) creates the audit_log table. */
+  async function auditHistory(id: string): Promise<{ at: string; actor: string; action: string; details: Record<string, unknown> }[]> {
+    const { rows: table } = await pool.query<{ t: string | null }>("SELECT to_regclass('audit_log')::text AS t");
+    if (!table[0]?.t) return [];
+    const { rows } = await pool.query<{ at: Date | string; actor: string; action: string; details: Record<string, unknown> | null }>(
+      "SELECT at, actor, action, details FROM audit_log WHERE entity_id = $1 ORDER BY id",
+      [id],
+    );
+    return rows.map((r) => ({
+      at: r.at instanceof Date ? r.at.toISOString() : String(r.at),
+      actor: r.actor,
+      action: r.action,
+      details: r.details ?? {},
+    }));
+  }
+
   function dataKey(row: DiplomaRow): Buffer {
     return required(deps.envelope, "Enkriptimi (envelope.ts)").unwrapDataKey(row.wrapped_dek);
   }
@@ -430,6 +446,7 @@ export function createIssuance(deps: IssuanceDeps) {
       const p = await findProgram(row.program_code);
       const envelope = required(deps.envelope, "Enkriptimi (envelope.ts)");
       const copyKey = row.copy_key ? envelope.decrypt(dek, row.copy_key, aad(row.id, "copy-key")).toString("utf8") : null;
+      const history = await auditHistory(row.id);
       return {
         id: row.id,
         semsRef: row.sems_ref,
@@ -468,7 +485,10 @@ export function createIssuance(deps: IssuanceDeps) {
         createdAt: row.created_at,
         updatedAt: row.updated_at,
         issuedAt: row.issued_at,
+        copyId: row.copy_id,
         actions: allowedActions(row.status, user.role, actionContext(row, user)),
+        revocationReasons: REVOCATION_REASONS,
+        history,
       };
     },
 

@@ -105,9 +105,12 @@ Lista e rasteve, më të rejat sipër. Filtri opsional `?status=received` pranon
       "status": "received",
       "updatedAt": "2026-12-13T09:00:00.000Z"
     }
-  ]
+  ],
+  "demoMode": true
 }
 ```
+
+`demoMode` i tregon faqes së stafit nëse duhet të shfaqë butonin «Ngarko rastet demo nga SEMS».
 
 ### GET /api/diplomas/:id
 
@@ -133,9 +136,16 @@ Detajet e një rasti, me të dhënat personale të deshifruara vetëm për stafi
   "lastError": null,
   "verifyUrl": "http://localhost:5173/v/<copyId>#k=<çelësi>",
   "pdfAvailable": true,
-  "actions": ["revoke"]
+  "copyId": "<copyId>",
+  "actions": ["revoke"],
+  "revocationReasons": { "data-error": "Gabim në të dhëna", "replaced": "...", "senate-decision": "...", "court-decision": "...", "fraud": "..." },
+  "history": [
+    { "at": "2026-12-13T09:00:00.000Z", "actor": "referent@... (referent)", "action": "diploma.submitted", "details": {} }
+  ]
 }
 ```
+
+`history` vjen nga tabela `audit_log`, më e vjetra sipër. Deri sa `audit.ts` (#34) të jetë në main, tabela nuk ekziston dhe `history` është bosh. `revocationReasons` i jep faqes listën e arsyeve, që frontend-i të mos varet nga `@academic/shared`.
 
 `404` kur rasti nuk ekziston.
 
@@ -207,6 +217,28 @@ npm -w @academic/backend exec tsx scripts/sems-seed.ts
 ```
 
 Pritet: 5 të pranuara, 2 të refuzuara. Kur skripta ekzekutohet sërish, të pesë kthehen si ekzistuese, jo si raste të reja.
+
+### POST /api/demo/sems-seed
+
+Bën të njëjtën gjë nga paneli i stafit, me butonin «Ngarko rastet demo nga SEMS». Rruga ekziston vetëm kur `DEMO_MODE=1` (përndryshe `404`) dhe lejohet vetëm për `admin` dhe `referent` (`401` pa sesion, `403` për rolet e tjera). Rastet kalojnë nëpër të njëjtin `intakeGraduation` si API e SEMS-it. Kthen `503` pa enkriptimin (#34).
+
+```json
+{
+  "results": [
+    { "semsRef": "SEMS-DEMO-A001", "name": "Albina Krasniqi", "status": "created", "diplomaNumber": "FIEK-2026-000001" },
+    { "semsRef": "SEMS-DEMO-A006", "name": "...", "status": "rejected", "errors": ["..."] }
+  ]
+}
+```
+
+`status` është `created`, `duplicate` ose `rejected`.
+
+## Faqet e stafit
+
+- `/staf` (`Dashboard.tsx`): skeda sipas statusit me numrin e rasteve, tabela e rasteve dhe, në demo, butoni i ngarkimit nga SEMS. Një klikim në rresht hap detajet.
+- `/staf/diploma/:id` (`DiplomaDetail.tsx`): të dhënat e deshifruara, hapat e miratimit, historiku i auditimit, butonat vetëm për veprimet nga `actions`, dritarja e revokimit me arsyet nga `revocationReasons`, dhe pas lëshimit lidhjet për PDF-në, për `/v/<copyId>#k=<çelësi>` dhe të dhënat e transaksionit.
+
+Të dyja faqet janë brenda `RequireUser`: pa sesion përdoruesi dërgohet te `/hyr`.
 
 ## Modulet që ende nuk janë në main
 

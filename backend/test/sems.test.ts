@@ -3,11 +3,14 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { test } from "node:test";
+import cookie from "@fastify/cookie";
 import Fastify from "fastify";
+import { createSessionToken, type Role, SESSION_COOKIE } from "../src/auth.ts";
 import { loadConfig, readEnvNames } from "../src/config.ts";
 import { DEMO_GRADUATIONS, DEMO_PROGRAMS } from "../src/demoData.ts";
 import { errorHandler } from "../src/errors.ts";
 import { semsRoutes } from "../src/routes/sems.ts";
+import { staffRoutes } from "../src/routes/staff.ts";
 import { type Envelope, intakeGraduation, type Query, type SemsGraduation, validateGraduation } from "../src/sems.ts";
 
 const TODAY = "2026-12-12";
@@ -37,6 +40,7 @@ function fakeDb() {
   let seq = 0;
   const db: Query = {
     async query<R>(sql: string, params: unknown[] = []) {
+      if (sql.trimStart().startsWith("INSERT INTO programs")) return { rows: [] };
       if (sql.startsWith("SELECT * FROM programs")) {
         return { rows: DEMO_PROGRAMS.filter((p) => p.code === params[0]) as R[] };
       }
@@ -57,12 +61,16 @@ function fakeDb() {
   return { db, cases };
 }
 
-async function semsApp() {
+function testConfig(extra: Record<string, string> = {}) {
   // Every name from .env.example gets a placeholder; the optional ones stay empty.
   const names = readEnvNames();
   const optional = ["PORT", "BESU_IMAGE", "POSTGRES_PASSWORD", "DEMO_MODE", "INSTITUTION_REGISTRY", "CREDENTIAL_REGISTRY", "VERIFICATION_LOG"];
   const env: Record<string, string> = Object.fromEntries(names.map((n) => [n, optional.includes(n) ? "" : "unused-in-test"]));
-  const config = loadConfig({ ...env, CHAIN_ID: "2026", SEMS_API_KEY: API_KEY }, names);
+  return loadConfig({ ...env, CHAIN_ID: "2026", SEMS_API_KEY: API_KEY, ...extra }, names);
+}
+
+async function semsApp() {
+  const config = testConfig();
   const app = Fastify({ logger: false });
   app.setErrorHandler(errorHandler);
   await app.register(semsRoutes, { config, pool: fakeDb().db, envelope: testEnvelope });
@@ -128,4 +136,34 @@ test("5. missing fields and an unknown programme are all reported", async () => 
     assert.ok(errors.some((e) => e.includes(field)), `reports ${field}`);
   }
   assert.ok(errors.some((e) => e.includes("NUK-EKZISTON")));
+});
+
+test("6. the demo SEMS seed is for the admin and the referent only, and runs the normal intake", async () => {
+  const config = testConfig({ DEMO_MODE: "1" });
+  const { db, cases } = fakeDb();
+  const app = Fastify({ logger: false });
+  app.setErrorHandler(errorHandler);
+  await app.register(cookie);
+  await app.register(staffRoutes, { config, pool: db as never, envelope: testEnvelope as never });
+  const as = (role: Role) => ({
+    [SESSION_COOKIE]: createSessionToken(
+      { id: 1, email: `${role}@demo.invalid`, fullName: "Demo", role, facultyCode: "FIEK" },
+      config.env.SESSION_SECRET,
+    ),
+  });
+
+  assert.equal((await app.inject({ method: "POST", url: "/api/demo/sems-seed" })).statusCode, 401);
+  assert.equal((await app.inject({ method: "POST", url: "/api/demo/sems-seed", cookies: as("dean") })).statusCode, 403);
+
+  const res = await app.inject({ method: "POST", url: "/api/demo/sems-seed", cookies: as("referent") });
+  assert.equal(res.statusCode, 200);
+  const results = res.json().results as { semsRef: string; status: string; errors?: string[] }[];
+  assert.equal(results.length, DEMO_GRADUATIONS.length);
+  assert.equal(results.find((r) => r.semsRef === "SEMS-DEMO-A006")?.status, "rejected");
+  assert.equal(results.find((r) => r.semsRef === "SEMS-DEMO-A007")?.status, "rejected");
+  assert.equal(cases.size, results.filter((r) => r.status === "created").length);
+
+  const again = await app.inject({ method: "POST", url: "/api/demo/sems-seed", cookies: as("admin") });
+  assert.ok((again.json().results as { status: string }[]).every((r) => r.status !== "created"), "a second run adds nothing");
+  await app.close();
 });
