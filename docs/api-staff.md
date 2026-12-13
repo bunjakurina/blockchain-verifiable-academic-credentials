@@ -83,6 +83,111 @@ SEMS e ndjek rastin. Përgjigjja nuk ka të dhëna personale.
 | `401` | `x-api-key` mungon ose është i gabuar. |
 | `404` | Nuk ka rast me këtë `semsRef`. |
 
+## Rrugët e stafit
+
+Çdo rrugë kërkon një përdorues të stafit të kyçur (cookie `session`, shih rrugët e hyrjes te Rinor). Pa sesion kthehet `401`. Çfarë mund të bëjë secili rol vendoset nga `allowedActions` në `backend/src/issuance.ts`, sipas `docs/state-machine.md`.
+
+### GET /api/diplomas
+
+Lista e rasteve, më të rejat sipër. Filtri opsional `?status=received` pranon vetëm statuset e rastit. Një status i panjohur kthen `400`.
+
+```json
+{
+  "diplomas": [
+    {
+      "id": "<uuid>",
+      "diplomaNumber": "FIEK-2026-000001",
+      "name": "Albina Krasniqi",
+      "studentId": "A001",
+      "programme": "Shkenca Kompjuterike",
+      "level": "Bachelor",
+      "completionDate": "2026-07-03",
+      "status": "received",
+      "updatedAt": "2026-12-13T09:00:00.000Z"
+    }
+  ]
+}
+```
+
+### GET /api/diplomas/:id
+
+Detajet e një rasti, me të dhënat personale të deshifruara vetëm për stafin, dhe veprimet që përdoruesi mund të bëjë tani.
+
+```json
+{
+  "id": "<uuid>",
+  "semsRef": "SEMS-DEMO-A001",
+  "diplomaNumber": "FIEK-2026-000001",
+  "status": "issued",
+  "student": { "studentId": "A001", "givenName": "Albina", "familyName": "Krasniqi", "birthDate": "2003-04-12", "birthPlace": "Prishtinë" },
+  "ects": 180,
+  "averageGrade": 9.12,
+  "completionDate": "2026-07-03",
+  "thesisTitle": null,
+  "programme": { "code": "FIEK-BSC-SK", "name": "Shkenca Kompjuterike", "level": "Bachelor", "eqfLevel": 6, "faculty": "...", "degreeTitle": "...", "requiredEcts": 180, "accreditation": { "agency": "...", "decision": "...", "from": "2023-10-01", "until": "2028-09-30" } },
+  "docHash": "0x...",
+  "credentialId": 1,
+  "receipt": { "chainId": 2026, "registry": "0x...", "digest": "0x...", "transactionHash": "0x...", "blockNumber": 42, "blockHash": "0x...", "anchoredAt": "2026-12-13T09:01:00Z", "institutionId": 1, "issuerAccount": "0x..." },
+  "revocation": null,
+  "rejectionReason": null,
+  "lastError": null,
+  "verifyUrl": "http://localhost:5173/v/<copyId>#k=<çelësi>",
+  "pdfAvailable": true,
+  "actions": ["revoke"]
+}
+```
+
+`404` kur rasti nuk ekziston.
+
+### POST /api/diplomas/:id/:action
+
+Ekzekuton një veprim mbi rastin dhe kthen detajet e reja, me të njëjtën formë si `GET /api/diplomas/:id`. Veprimet:
+
+| Veprimi | Roli | Statusi | Trupi | Rezultati |
+| --- | --- | --- | --- | --- |
+| `submit` | `referent` | `received` | — | `submitted` |
+| `approve` | `dean` | `submitted` | — | `dean_approved` |
+| `approve` | `rector` | `dean_approved` | — | `issuing`, pastaj `issued` ose `failed` |
+| `reject` | roli që ka radhën | `received`, `submitted`, `dean_approved` | `{ "reason": "tekst" }` | `rejected` |
+| `retry` | `rector`, `admin` | `failed` | — | `issuing`, pastaj `issued` ose `failed` |
+| `revoke` | `rector`, `admin` | `issued` | `{ "reason": "data-error" }` | `revoked` |
+
+Arsyet e revokimit janë kodet nga `REVOCATION_REASONS`: `data-error`, `replaced`, `senate-decision`, `court-decision`, `fraud`. Në blockchain shkon vetëm kodi, kurrë tekst i lirë.
+
+Ndarja e detyrave: kush ka bërë `submit` ose `approve` në një rast nuk mund të bëjë një tjetër `submit` ose `approve` në të njëjtin rast, edhe nëse i ndryshon roli. Referenti dhe dekani veprojnë vetëm mbi rastet e fakultetit të tyre.
+
+| Kodi | Kur |
+| --- | --- |
+| `200` | Veprimi u krye. |
+| `400` | Mungon arsyeja e refuzimit, ose arsyeja e revokimit nuk është në listë. |
+| `403` | Roli, statusi ose ndarja e detyrave nuk e lejojnë veprimin. |
+| `404` | Rasti ose veprimi nuk ekziston. |
+| `409` | Rasti ndryshoi ndërkohë, për shembull nga një klikim i dytë. |
+| `502` | Lëshimi dështoi. Rasti është tani `failed` dhe gabimi është në `lastError`. |
+| `503` | Një modul i nevojshëm ende nuk është i lidhur (shih më poshtë), ose kontratat nuk janë vendosur. |
+
+### Lëshimi
+
+Miratimi i rektorit e kalon rastin në `issuing` dhe ekzekuton këto hapa:
+
+1. Ndërton kredencialin VC 2.0 (`buildDiplomaCredential`) dhe e vulos (`sealCredential`).
+2. Llogarit `docHash` = SHA-256 i JCS të kredencialit të vulosur. Kredenciali i vulosur ruhet i enkriptuar, që një përsëritje të përdorë të njëjtin `docHash`.
+3. Thërret `ChainService.issue`, i cili e lexon kredencialin mbrapsht nga `CredentialRegistry` dhe e krahason. `studentIdHash` = `keccak256(salt || studentId)`, `title` = titulli i programit.
+4. Ruan dëftesën e ankorimit (`receipt`) dhe `credential_id`.
+5. Krijon kopjen e verifikimit (`sealCopy`) dhe lidhjen `PUBLIC_URL/v/<copyId>#k=<çelësi>`.
+6. Krijon PDF-në (`renderDiplomaPdf`), e enkripton dhe e ruan me `putOnce` në `STORAGE_DIR`. Skedari nuk mbishkruhet dhe bëhet vetëm për lexim.
+7. Statusi bëhet `issued`.
+
+Nëse një hap dështon, rasti kalon në `failed` dhe gabimi ruhet në `last_error`. `retry` i rinis hapat. Një `docHash` nuk lëshohet kurrë dy herë: nëse dëftesa është ruajtur, ankorimi kapërcehet; nëse transaksioni u krye por dëftesa nuk u ruajt, dëftesa rindërtohet nga zinxhiri.
+
+Çdo veprim shkruan një hyrje në auditim: `diploma.submitted`, `diploma.dean_approved`, `diploma.rector_approved`, `diploma.sealed`, `diploma.anchored`, `diploma.issued`, `diploma.issue_failed`, `diploma.retry`, `diploma.rejected`, `diploma.revoked`, `diploma.pdf_downloaded`.
+
+**`ipfsCid`.** PDF-ja përmban dëftesën e ankorimit, pra hash-in e transaksionit, prandaj hash-i i PDF-së nuk mund të dihet para `issueCredential`. Për këtë arsye `ipfsCid` = `"local-"` + hex i `docHash`, që e emërton kredencialin e vulosur sipas përmbajtjes. Hash-i i PDF-së ruhet në bazë, në `pdf_sha256`.
+
+### GET /api/diplomas/:id/pdf
+
+Shkarkon PDF-në e diplomës (`application/pdf`). Backend-i e deshifron dhe kontrollon që SHA-256 të përputhet me `pdf_sha256`. `404` kur PDF-ja nuk është krijuar ende.
+
 ## Të dhënat demo
 
 Kur `DEMO_MODE=1`, backend-i në nisje i shton ose i përditëson tre programet demo në tabelën `programs`. Të gjitha të dhënat janë fiktive (`backend/src/demoData.ts`).
@@ -103,6 +208,9 @@ npm -w @academic/backend exec tsx scripts/sems-seed.ts
 
 Pritet: 5 të pranuara, 2 të refuzuara. Kur skripta ekzekutohet sërish, të pesë kthehen si ekzistuese, jo si raste të reja.
 
-## Gjendja e enkriptimit
+## Modulet që ende nuk janë në main
 
-Moduli i enkriptimit (`backend/src/envelope.ts`) është i Shefketit dhe ende nuk është në `main`. `backend/src/sems.ts` përdor të njëjtat emra (`newDataKey`, `encrypt`, `aad`) përmes ndërfaqes `Envelope`. Deri sa moduli të bashkohet dhe të kalohet te `semsRoutes` në `app.ts`, `POST /api/sems/graduations` kthen `503` dhe nuk ruan asgjë. Kështu të dhënat personale nuk ruhen kurrë pa enkriptim.
+Enkriptimi (`envelope.ts`), auditimi (`audit.ts`), kopja e verifikimit (`sealCopy`) dhe PDF-ja (`renderDiplomaPdf`) janë të Shefketit dhe ende nuk janë në `main`. `sems.ts` dhe `issuance.ts` i përdorin me të njëjtat emra dhe nënshkrime përmes ndërfaqeve. Deri sa modulet të bashkohen dhe t'u kalohen `semsRoutes` dhe `staffRoutes` në `app.ts`:
+
+- `POST /api/sems/graduations` kthen `503` dhe nuk ruan asgjë, që të dhënat personale të mos ruhen kurrë pa enkriptim.
+- Rrugët e stafit që lexojnë të dhëna personale ose bëjnë veprime kthejnë `503`, sepse çdo veprim duhet të shkruhet në auditim.

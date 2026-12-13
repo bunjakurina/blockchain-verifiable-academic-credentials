@@ -57,3 +57,8 @@ CREATE TABLE IF NOT EXISTS verification_copies (
   envelope jsonb NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Separation of duties: who did each step of the case. Nobody approves two steps of one case.
+ALTER TABLE diplomas ADD COLUMN IF NOT EXISTS submitted_by int;
+ALTER TABLE diplomas ADD COLUMN IF NOT EXISTS dean_approved_by int;
+ALTER TABLE diplomas ADD COLUMN IF NOT EXISTS rector_approved_by int;

@@ -10,6 +10,7 @@ import { publicRoutes } from "./routes/public.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { networkRoutes } from "./routes/network.ts";
 import { semsRoutes } from "./routes/sems.ts";
+import { staffRoutes } from "./routes/staff.ts";
 
 export interface AppDeps {
   config: Config;
@@ -37,6 +38,7 @@ export async function buildApp({ config, pool, logger = true }: AppDeps): Promis
 
   // SEMS AND STAFF ROUTES (Rina)
   await app.register(semsRoutes, { config, pool });
+  await app.register(staffRoutes, { config, pool });
 
   // PUBLIC AND AUDIT ROUTES (Shefket)
   await app.register(publicRoutes, { config, pool });
