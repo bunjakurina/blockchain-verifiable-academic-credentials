@@ -20,6 +20,7 @@
     "test:shared": "npm -w @academic/shared test",
     "backend": "npm -w @academic/backend run dev",
     "e2e": "npm -w @academic/backend run e2e"
+    "contracts:deploy": "hardhat run scripts/deploy-all.ts --network besu"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.2",
