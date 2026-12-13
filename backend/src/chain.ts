@@ -11,11 +11,16 @@ import {
 } from "ethers";
 import {
   credentialRegistry,
+  fromHex,
   institutionRegistry,
+  p256ToMultikey,
   readCredential,
   readCredentialByDocHash,
+  readInstitution,
+  readSealKey,
   verificationLog,
   type ChainCredential,
+  type ChainInstitution,
 } from "@academic/shared";
 import type { Config } from "./config.ts";
 import { HttpError } from "./errors.ts";
@@ -191,7 +196,41 @@ export class ChainService {
     });
   }
 
-  /** What the Network page shows. Works before deploy too (contracts are then null). */
+  /** The institution of the issuer account with every seal key it ever registered. */
+  async institutionOverview() {
+    const registry = this.institutions();
+    const credentials = this.credentials();
+    const id: bigint = await registry.getIssuerInstitution(this.issuer.address);
+    const [institution, added, totalIssued, totalRevoked] = await Promise.all([
+      id === 0n ? Promise.resolve(null) : readInstitution(registry, id),
+      id === 0n ? Promise.resolve([]) : registry.queryFilter(registry.filters.SealKeyAdded(id), 0),
+      credentials.totalIssued() as Promise<bigint>,
+      credentials.totalRevoked() as Promise<bigint>,
+    ]);
+    const keyIds = [...new Set(added.map((log) => ("args" in log ? String(log.args.keyId) : "")).filter(Boolean))];
+    const sealKeys = await Promise.all(
+      keyIds.map(async (keyId) => {
+        const key = await readSealKey(registry, id, keyId);
+        return {
+          keyId,
+          verificationMethod: institution?.did ? `${institution.did}#${keyId}` : keyId,
+          publicKeyMultibase: p256ToMultikey(fromHex(key.publicKey)),
+          addedAt: key.addedAt,
+          revokedAt: key.revokedAt,
+        };
+      }),
+    );
+    return {
+      institution: institution as ChainInstitution | null,
+      sealKeys,
+      totals: { issued: Number(totalIssued), revoked: Number(totalRevoked) },
+    };
+  }
+
+  /**
+   * What the Network page shows. Works before deploy too: then `deployed` is false and the
+   * institution part is null.
+   */
   async status() {
     const [block, validators, peers] = await Promise.all([
       this.provider.getBlock("latest"),
@@ -201,6 +240,8 @@ export class ChainService {
         .then((v: string) => Number(v))
         .catch(() => null),
     ]);
+    const deployed = Object.values(this.config.contracts).every(Boolean);
+    const overview = deployed ? await this.institutionOverview() : null;
     return {
       chainId: this.config.chainId,
       consensus: "QBFT",
@@ -209,12 +250,16 @@ export class ChainService {
       blockTime: block ? new Date(block.timestamp * 1000).toISOString() : null,
       validators,
       peers,
+      deployed,
       contracts: this.config.contracts,
       accounts: {
         governor: this.governor.address,
         issuer: this.issuer.address,
         verifier: this.verifier.address,
       },
+      institution: overview?.institution ?? null,
+      sealKeys: overview?.sealKeys ?? [],
+      totals: overview?.totals ?? { issued: 0, revoked: 0 },
     };
   }
 }

@@ -1,6 +1,7 @@
 import { StrictMode, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./auth";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
 import "./styles.css";
@@ -29,6 +30,7 @@ function NotFound() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <AuthProvider>
       <Routes>
         <Route element={<Layout />}>
           {/* Rinor */}
@@ -46,6 +48,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );
