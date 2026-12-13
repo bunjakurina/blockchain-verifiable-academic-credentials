@@ -16,7 +16,7 @@ import {
   type ChainConfig,
   type CopyEnvelope,
   type SignedDiplomaCredential,
-} from "@academic/shared";
+} from "@kadis/shared";
 import { randomGraduation } from "../src/demoData";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");

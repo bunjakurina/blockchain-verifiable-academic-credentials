@@ -12,7 +12,7 @@ import {
   readSealKey,
   type AnchorReceipt,
   type ChainRecord,
-} from "@academic/shared";
+} from "@kadis/shared";
 import type { Deployment } from "./config";
 
 const TX = { type: 0, gasPrice: 0n } as const;

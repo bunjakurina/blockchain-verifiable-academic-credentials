@@ -1,23 +1,18 @@
-// Staff dashboard: diploma cases grouped by status, with counts. Owner: Rina.
-// In demo mode the admin and the referent can load the fictional SEMS cases.
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { api } from "../api";
-import { RequireUser, useAuth } from "../auth";
+import { useNavigate } from "react-router";
+import { api, getPublicConfig } from "../api";
+import { useAuth } from "../auth";
 import { StatusBadge } from "../components/StatusBadge";
-import { CASE_STATUS, type CaseStatus, ROLE } from "../labels";
-import "./pages.css";
-import "./staff.css";
+import { ROLE, ROLE_QUEUE, STATUS_FILTERS, fmtDate, fmtDateTime } from "../labels";
 
-interface DiplomaSummary {
+interface Row {
   id: string;
   diplomaNumber: string;
   name: string;
-  studentId: string;
   programme: string;
-  level: string | null;
+  level: string;
   completionDate: string;
-  status: CaseStatus;
+  status: string;
   updatedAt: string;
 }
 
@@ -29,69 +24,44 @@ interface SeedResult {
   errors?: string[];
 }
 
-/** Tab order follows the workflow; "all" comes first. */
-const TABS: (CaseStatus | "all")[] = ["all", "received", "submitted", "dean_approved", "issuing", "issued", "failed", "rejected", "revoked"];
-
-/** The status each role is waiting on, for the hint above the table. */
-const ROLE_QUEUE: Record<string, CaseStatus | undefined> = {
-  referent: "received",
-  dean: "submitted",
-  rector: "dean_approved",
-  admin: "failed",
-};
-
-const SEED_STATUS: Record<SeedResult["status"], string> = {
-  created: "U pranua",
-  duplicate: "Ekzistonte",
-  rejected: "U refuzua",
-};
-
-export function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("sq-AL", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
 export function Dashboard() {
-  return (
-    <RequireUser>
-      <DashboardPage />
-    </RequireUser>
-  );
-}
-
-function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [all, setAll] = useState<DiplomaSummary[] | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
-  const [tab, setTab] = useState<CaseStatus | "all">("all");
+  const [filter, setFilter] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [all, setAll] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [seedResults, setSeedResults] = useState<SeedResult[] | null>(null);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
+  const load = useCallback(async () => {
+    setError(null);
     try {
-      const r = await api<{ diplomas: DiplomaSummary[]; demoMode: boolean }>("/api/diplomas", { signal });
+      const r = await api<{ diplomas: Row[] }>("/api/diplomas");
       setAll(r.diplomas);
-      setDemoMode(r.demoMode);
-      setError(null);
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setError((e as Error).message);
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const ctrl = new AbortController();
-    void load(ctrl.signal);
-    return () => ctrl.abort();
+    void load();
+    getPublicConfig().then((c) => setDemoMode(c.demoMode), () => undefined);
   }, [load]);
 
-  async function seed() {
+  useEffect(() => {
+    setRows(filter ? all.filter((r) => r.status === filter) : all);
+  }, [all, filter]);
+
+  async function seed(mode: "standard" | "random") {
     setSeeding(true);
     setSeedResults(null);
     try {
-      const r = await api<{ results: SeedResult[] }>("/api/demo/sems-seed", { method: "POST" });
+      const r = await api<{ results: SeedResult[] }>("/api/demo/sems-seed", { body: { mode } });
       setSeedResults(r.results);
       await load();
     } catch (e) {
@@ -101,12 +71,9 @@ function DashboardPage() {
     }
   }
 
-  const rows = all ?? [];
-  const count = (status: CaseStatus | "all") => (status === "all" ? rows.length : rows.filter((r) => r.status === status).length);
-  const shown = tab === "all" ? rows : rows.filter((r) => r.status === tab);
   const queue = user ? ROLE_QUEUE[user.role] : undefined;
-  const waiting = queue ? count(queue) : 0;
-  const canSeed = demoMode && (user?.role === "admin" || user?.role === "referent");
+  const waiting = queue ? all.filter((r) => r.status === queue.status).length : 0;
+  const count = (status: string) => all.filter((r) => r.status === status).length;
 
   return (
     <>
@@ -114,93 +81,118 @@ function DashboardPage() {
         <div>
           <h1>Diplomat</h1>
           <p className="muted">
-            {user?.fullName} · {user && (ROLE[user.role] ?? user.role)}
-            {user?.facultyCode && <> · {user.facultyCode}</>}
+            {user?.fullName} · {user && ROLE[user.role]}
           </p>
         </div>
-        {canSeed && (
-          <button className="btn btn-ghost" disabled={seeding} onClick={() => void seed()}>
-            {seeding ? "Po ngarkohen…" : "Ngarko rastet demo nga SEMS"}
-          </button>
+        {demoMode && (
+          <div className="actions">
+            <button className="btn btn-ghost" disabled={seeding} onClick={() => seed("standard")}>
+              Ngarko rastet demo nga SEMS
+            </button>
+            <button className="btn btn-ghost" disabled={seeding} onClick={() => seed("random")}>
+              + Student i ri demo
+            </button>
+          </div>
         )}
       </div>
 
+      {queue && waiting > 0 && (
+        <div className="alert alert-info">
+          Keni <strong>{waiting}</strong> {waiting === 1 ? queue.one : queue.many}.{" "}
+          <button className="btn btn-sm btn-ghost" onClick={() => setFilter(queue.status)}>
+            {waiting === 1 ? "Shfaqe" : "Shfaqi"}
+          </button>
+        </div>
+      )}
       {error && <div className="alert alert-bad">{error}</div>}
-
       {seedResults && (
         <div className="card">
-          <h3>Rezultati i ngarkimit nga SEMS</h3>
-          <ul className="list small">
+          <h3>Përgjigja e lidhësit SEMS</h3>
+          <ul className="timeline">
             {seedResults.map((r) => (
               <li key={r.semsRef}>
-                <strong>{r.name}</strong> <span className="mono muted">{r.semsRef}</span> · {SEED_STATUS[r.status]}
-                {r.diplomaNumber && <span className="mono"> · {r.diplomaNumber}</span>}
-                {r.errors && r.errors.length > 0 && <div className="muted">{r.errors.join("; ")}</div>}
+                <strong>{r.name}</strong> <span className="muted small">({r.semsRef})</span>:{" "}
+                {r.status === "created" && <span className="badge tone-ok">pranuar si {r.diplomaNumber}</span>}
+                {r.status === "duplicate" && <span className="badge tone-neutral">ekziston ({r.diplomaNumber})</span>}
+                {r.status === "rejected" && (
+                  <>
+                    <span className="badge tone-bad">refuzuar</span> <span className="small">{r.errors?.join("; ")}</span>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      {queue && waiting > 0 && (
-        <div className="alert alert-info">
-          Keni <strong>{waiting}</strong> {waiting === 1 ? "rast që pret" : "raste që presin"} veprimin tuaj ({CASE_STATUS[queue].label}).{" "}
-          <button className="tab" onClick={() => setTab(queue)}>
-            Shfaq
-          </button>
+      <div className="grid grid-4">
+        <div className="card">
+          <div className="stat">{all.length}</div>
+          <div className="stat-label">Raste gjithsej</div>
         </div>
-      )}
-
-      <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={`tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
-            {t === "all" ? "Të gjitha" : CASE_STATUS[t].label}
-            <span className="count">{count(t)}</span>
-          </button>
-        ))}
+        <div className="card">
+          <div className="stat">{count("received") + count("submitted") + count("dean_approved")}</div>
+          <div className="stat-label">Në miratim</div>
+        </div>
+        <div className="card">
+          <div className="stat">{count("issued")}</div>
+          <div className="stat-label">Të lëshuara</div>
+        </div>
+        <div className="card">
+          <div className="stat">{count("revoked")}</div>
+          <div className="stat-label">Të revokuara</div>
+        </div>
       </div>
 
-      <div className="card table-wrap">
-        {all === null && !error ? (
-          <p className="empty">Po ngarkohen rastet…</p>
-        ) : shown.length === 0 ? (
-          <p className="empty">
-            Nuk ka raste{tab !== "all" && <> me statusin «{CASE_STATUS[tab].label}»</>}.
-            {canSeed && rows.length === 0 && <> Provoni butonin «Ngarko rastet demo nga SEMS».</>}
+      <div className="card">
+        <div className="tabs">
+          {STATUS_FILTERS.map((f) => (
+            <button key={f.value} className={`tab ${filter === f.value ? "active" : ""}`} onClick={() => setFilter(f.value)}>
+              {f.label}
+              {f.value && ` (${count(f.value)})`}
+            </button>
+          ))}
+        </div>
+        {loading ? (
+          <p className="muted">Duke u ngarkuar…</p>
+        ) : rows.length === 0 ? (
+          <p className="muted">
+            Nuk ka raste{filter ? " me këtë status" : ""}.{" "}
+            {!all.length && demoMode && "Klikoni “Ngarko rastet demo nga SEMS” për të filluar."}
           </p>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Nr. i diplomës</th>
-                <th>Studenti</th>
-                <th>Programi</th>
-                <th>Diplomuar më</th>
-                <th>Statusi</th>
-                <th>Ndryshuar më</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id} onClick={() => navigate(`/staf/diploma/${r.id}`)}>
-                  <td className="mono">{r.diplomaNumber}</td>
-                  <td>
-                    {r.name}
-                    <div className="muted small">ID {r.studentId}</div>
-                  </td>
-                  <td>
-                    {r.programme}
-                    {r.level && <div className="muted small">{r.level}</div>}
-                  </td>
-                  <td>{formatDate(r.completionDate)}</td>
-                  <td>
-                    <StatusBadge status={r.status} />
-                  </td>
-                  <td>{formatDate(r.updatedAt)}</td>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Nr. i diplomës</th>
+                  <th>Studenti</th>
+                  <th>Programi</th>
+                  <th>Diplomuar</th>
+                  <th>Statusi</th>
+                  <th>Ndryshuar</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="clickable" onClick={() => navigate(`/staf/diploma/${r.id}`)}>
+                    <td className="mono nowrap">{r.diplomaNumber}</td>
+                    <td>
+                      <strong>{r.name}</strong>
+                    </td>
+                    <td>
+                      {r.programme} <span className="muted small">({r.level})</span>
+                    </td>
+                    <td>{fmtDate(r.completionDate)}</td>
+                    <td>
+                      <StatusBadge status={r.status} />
+                    </td>
+                    <td className="muted small">{fmtDateTime(r.updatedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </>

@@ -1,5 +1,5 @@
 {
-  "name": "@academic/shared",
+  "name": "@kadis/shared",
   "version": "0.1.0",
   "private": true,
   "description": "Kodi i përbashkët i KADIS: JCS, vula ecdsa-jcs-2019, kopja e enkriptuar e QR-së, ABI-të dhe verifikuesi (punon në shfletues dhe në Node)",

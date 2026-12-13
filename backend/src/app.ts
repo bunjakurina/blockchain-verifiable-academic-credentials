@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
-import { bytesEqual, readSealKey } from "@academic/shared";
+import { bytesEqual, readSealKey } from "@kadis/shared";
 import { getBytes } from "ethers";
 import Fastify, { LogController, type FastifyError } from "fastify";
 import { SESSION_COOKIE, readSession } from "./auth";

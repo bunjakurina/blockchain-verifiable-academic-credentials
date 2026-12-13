@@ -1,67 +1,99 @@
-# blockchain-verifiable-academic-credentials
-Kredenciale akademike të verifikueshme - Grupi 2
+# KADIS · Kosovo Academic Diploma Information System
 
-## Ekipi
+KADIS i lëshon diplomat e Universitetit të Prishtinës si **kredenciale të verifikueshme** (W3C VC 2.0). Çdo diplomë vuloset elektronikisht me çelësin P-256 të universitetit (`ecdsa-jcs-2019`), dhe gjurma e saj SHA-256 regjistrohet në një **blockchain privat me leje** (Hyperledger Besu, konsensus QBFT, 4 validatorë) përmes kontratave inteligjente. Kushdo mund ta verifikojë një diplomë duke skanuar kodin QR, pa llogari dhe pa i besuar një serveri të vetëm. I gjithë verifikimi bëhet në shfletuesin e verifikuesit.
 
-- Rinor Ukshini
-- Rina Bunjaku
-- Shefket Bylykbashi
+> Ky është një projekt demonstrues me të dhëna **fiktive** (studentë, numra, vendime akreditimi). Nuk përdor asnjë shërbim të jashtëm blockchain.
 
-Rinor Ukshini owns the consortium and access, Rina Bunjaku owns the diploma lifecycle, and Shefket Bylykbashi owns verification.
+## Arkitektura
 
-## AI assistance
+```
+SEMS ──(API key)──► Backend KADIS ──► PostgreSQL (të dhëna personale të enkriptuara me zarf)
+                     │  rrjedha: referent → dekan → rektor
+                     │  VC 2.0 → JCS → vula P-256 → SHA-256
+                     ├──► DiplomaRegistry.issue(gjurma) ──► Besu QBFT (4 validatorë)
+                     ├──► PDF me QR + diploma-vc.json + ankorimi.json ──► ruajtje një-herëshe
+                     └──► kopje e enkriptuar (AES-128-GCM) për QR-në
 
-Cursor assists implementation. Each author reviews, tests, and commits their own pull requests.
-
-## Konsorciumi dhe qasja
-
-Rrjeti është privat, me 4 validatorë Hyperledger Besu (QBFT) dhe chain id 2026. Duhet Docker. Detajet janë te `docs/network.md`.
-
-```powershell
-npm run setup              # krijon .env lokal, çelësat e nyjeve dhe genesis.json
-npm run chain:up           # ngre 4 validatorët dhe PostgreSQL
-npm run contracts:deploy   # vendos kontratat dhe regjistron universitetin demo
-npx hardhat test           # testet e kontratave, përfshirë integrimin
+Verifikuesi (shfletuesi) ── /v/<id>#k=<çelësi> ──► shkarkon kopjen e enkriptuar, e dekripton lokalisht,
+                            rillogarit gjurmën, lexon kontratat (eth_call përmes portës RPC vetëm-lexim),
+                            merr çelësin e vulës nga InstitutionRegistry dhe kontrollon nënshkrimin.
 ```
 
-Faqja **Rrjeti** (`/rrjeti`) tregon validatorët, bllokun e fundit, institucionin me DID-in dhe çelësat e vulës. Stafi hyn te `/hyr`. Në demo mode llogaritë demo shfaqen atje, kurse fjalëkalimi është te `.env`, si `DEMO_PASSWORD`.
+| Pjesa | Dosja | Teknologjia |
+|---|---|---|
+| Rrjeti privat | `chain/` | Hyperledger Besu, QBFT, listë e lejuar nyjesh dhe llogarish, gas falas |
+| Kontratat | `contracts/` | Solidity 0.8.24, OpenZeppelin AccessControl, Hardhat |
+| Kodi i përbashkët | `shared/` | JCS (RFC 8785), ecdsa-jcs-2019, kopja e QR-së, verifikuesi, punon në shfletues dhe Node |
+| Backend | `backend/` | Fastify 5, PostgreSQL, ethers 6, pdf-lib |
+| Frontend | `frontend/` | React 19, Vite, React Router |
 
-## Cikli i diplomës
+### Kontratat inteligjente
 
-Diploma kalon nga SEMS te referenti, dekani dhe rektori. Miratimi i rektorit e vulos kredencialin VC 2.0, e ankoron në `CredentialRegistry` dhe krijon PDF-në me QR. Detajet janë te `docs/state-machine.md` dhe `docs/api-staff.md`.
+- **InstitutionRegistry**: lista e besuar e konsorciumit. Për çdo institucion ruan DID-in, emrin, statusin, llogaritë që nënshkruajnë për të dhe **çelësat publikë të vulës** (P-256). Verifikuesi e merr çelësin e vulës nga zinxhiri, jo nga serveri i universitetit. E menaxhojnë qeverisësit (p.sh. MASHTI, AKA).
+- **DiplomaRegistry**: një regjistrim për çdo diplomë, me çelës gjurmën SHA-256 të kredencialit të vulosur. Ruan institucionin, llogarinë lëshuese, kohën dhe statusin (aktive / e revokuar, me arsye dhe diplomën zëvendësuese). **Asnjë e dhënë personale.** Revokimin mund ta bëjë çdo llogari aktive e të njëjtit institucion, kështu që rrotullimi i çelësave nuk i bllokon diplomat e vjetra.
 
-```powershell
-npm run backend      # backend në http://127.0.0.1:3000
-npm run frontend     # portali në http://localhost:5173
-```
+## Kërkesat
 
-1. Hyr te `/hyr` si referent dhe hap `/staf`. Shtyp **«Ngarko rastet demo nga SEMS»** (vetëm kur `DEMO_MODE` është aktiv).
-2. Referenti e hap rastin dhe e dërgon te dekani.
-3. Dekani e miraton.
-4. Rektori e miraton dhe e lëshon diplomën.
-5. Te detajet e diplomës janë PDF-ja, lidhja e verifikimit dhe transaksioni.
-6. Rektori ose administratori mund ta revokojë diplomën me një arsye nga lista.
+- Node.js 22 ose më i ri
+- Docker Desktop (me Docker Compose)
 
-Hapat me A001–A007 janë te `docs/demo-issuer.md`.
-
-## Verifikimi
-
-Backend-i dëgjon në portin 3000. Ai lexon `.env` lokal që e krijon `npm run setup`.
+## Nisja
 
 ```powershell
 npm install
-npm run setup        # .env lokal me çelësa demo
-npm run chain:up     # rrjeti Besu dhe PostgreSQL
-npm run backend      # backend në http://127.0.0.1:3000
-npm run frontend     # portali në http://localhost:5173
+npm run setup              # krijon .env me çelësa të rinj dhe rrjetin QBFT në chain/network
+npm run chain:up           # 4 validatorë Besu + PostgreSQL
+npm run contracts:deploy   # vendos kontratat, regjistron UP, llogarinë lëshuese dhe çelësin e vulës
+npm run dev                # backend në :3000 dhe frontend në http://localhost:5173
 ```
 
-Testet:
+Pastaj hapni http://localhost:5173 → **Hyrja e stafit**. Llogaritë demo shfaqen te faqja e hyrjes; fjalëkalimi i tyre është te `.env`, si `KADIS_DEMO_PASSWORD`.
+
+### Rrjedha demo
+
+1. Hyni si **referent**, klikoni *Ngarko rastet demo nga SEMS*. Lidhësi i pranon pesë raste dhe refuzon dy: një me akreditim të skaduar dhe një me ECTS të pamjaftueshme.
+2. Referenti hap një rast dhe e dërgon te dekani. Dilni dhe hyni si **dekan**, pastaj miratoni.
+3. Hyni si **rektor** dhe klikoni *Mirato dhe lësho diplomën*. Backend-i e ndërton VC-në, e vulos, e ankoron në blockchain, e lexon sërish nga zinxhiri dhe e krahason, pastaj krijon PDF-në me kodin QR.
+4. Klikoni *Hap verifikimin* ose skanoni QR-në. Shkarkoni PDF-në dhe ngarkojeni te **Verifiko**.
+5. Si rektor, revokojeni diplomën. Verifikimi tani e tregon si të revokuar.
+
+Rastet mund t'i dërgoni edhe si SEMS, nga terminali: `npm run sems:seed`.
+
+### Testet
 
 ```powershell
-npm test             # kontratat (Hardhat), përfshirë VerificationLog
-npm run test:shared  # JCS, base58, P-256, vula, kopja
-npm run e2e          # e gjithë rrjedha kundrejt rrjetit dhe backend-it që punojnë
+npm test         # testet e kodit të përbashkët (JCS, base58, P-256, vula, kopja) dhe të kontratave (Hardhat)
+npm run e2e      # e gjithë rrjedha kundrejt sistemit që po punon (rrjeti + backend)
+npm run typecheck
 ```
 
-Hap linkun e QR-së nga PDF-ja, ose ngarko PDF-në te **Verifiko**. Detajet janë te `docs/demo-verify.md`.
+## Siguria
+
+- **Zinxhiri** mban vetëm gjurmë. Të dhënat personale ruhen në PostgreSQL, të enkriptuara me AES-256-GCM, me një çelës të veçantë (DEK) për çdo diplomë. DEK-u ruhet i mbështjellë me çelësin kryesor.
+- **Kodi QR** përmban `…/v/<id>#k=<çelësi 128-bit>`. Shfletuesit nuk e dërgojnë kurrë pjesën pas `#`, prandaj portali shërben vetëm tekst të enkriptuar dhe nuk mund ta lexojë vetë.
+- **Porta RPC** publike (`/rpc`) lejon vetëm lexime (`eth_call` vetëm ndaj kontratave të KADIS, receipts, blocks). Shkrimet në rrjet i lejon vetëm lista e llogarive të Besu: qeverisësi dhe llogaria lëshuese.
+- **Ndarja e detyrave**: referenti, dekani dhe rektori kanë hapa të ndryshëm. Askush nuk mund ta miratojë rastin e vet dy herë.
+- **Auditimi**: çdo veprim shkruhet në një regjistër ku çdo hyrje mban gjurmën e hyrjes paraprake. Tabela nuk lejon `UPDATE` ose `DELETE`.
+
+### Çfarë ndryshon në prodhim
+
+| Demo | Prodhim |
+|---|---|
+| Çelësi i vulës dhe çelësat e llogarive te `.env` | HSM (PKCS#11); llogaritë përmes Web3Signer + HSM |
+| 4 validatorë në një kompjuter | Secili validator te një anëtar i konsorciumit (UP, MASHTI, AKA, universitet tjetër) |
+| PDF me VC të bashkëngjitur | PDF/A-3 i plotë + vulë PAdES nga i njëjti HSM |
+| Dosja `storage/` me skedarë vetëm-lexim | Ruajtje S3 me Object Lock (WORM) |
+| Hyrje me fjalëkalim | SSO e universitetit + MFA për dekanin dhe rektorin |
+| Çelësi kryesor i enkriptimit te `.env` | KMS/HSM |
+
+## Probleme të njohura
+
+**Docker Desktop rrëzohet në nisje** me mesazhin `initializing Inference manager` ose `Secrets Engine … The file cannot be accessed by the system`. Disa versione të Windows nuk i fshijnë dot socket-et që Docker ka lënë pas. Ekzekutoni:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\docker-desktop-fix.ps1
+```
+
+**Rrjeti nga e para**: `npm run chain:reset` fshin të dhënat e zinxhirit dhe të bazës. Pastaj ekzekutoni `npm run chain:up` dhe `KADIS_REDEPLOY=1` + `npm run contracts:deploy`.
+
+**Verifikimi nga telefoni**: nisni frontend-in me `npm run frontend -- --host` dhe vendosni te `.env` `KADIS_PUBLIC_URL=http://<IP-ja e kompjuterit>:5173` para se të lëshoni diploma.

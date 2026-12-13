@@ -9,7 +9,7 @@ import {
   webCryptoSigner,
   type DiplomaCredential,
   type SignedDiplomaCredential,
-} from "@academic/shared";
+} from "@kadis/shared";
 import { config } from "./config";
 
 let privateKey: Promise<CryptoKey> | undefined;

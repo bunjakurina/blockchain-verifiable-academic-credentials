@@ -1,40 +1,62 @@
 import { Suspense } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router";
+import { useAuth } from "../auth";
+import { ROLE } from "../labels";
 
 export function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   return (
     <div className="app">
       <header className="topbar">
-        <div className="container topbar-inner">
+        <div className="container">
           <NavLink to="/" className="brand">
-            <img src="/favicon.svg" alt="" width={30} height={30} />
-            <span>
-              Diploma të verifikueshme
-              <small>Universiteti Demo i Prishtinës</small>
-            </span>
+            <img src="/favicon.svg" alt="" />
+            <div>
+              KADIS
+              <small>Diploma digjitale · Universiteti i Prishtinës</small>
+            </div>
           </NavLink>
           <nav className="nav">
             <NavLink to="/verifiko">Verifiko</NavLink>
-            <NavLink to="/rrjeti">Rrjeti</NavLink>
-            <NavLink to="/staf" end>
-              Diplomat
-            </NavLink>
-            <NavLink to="/staf/auditimi">Auditimi</NavLink>
+            <NavLink to="/rrjeti">Rrjeti blockchain</NavLink>
+            {user && <NavLink to="/staf" end>Diplomat</NavLink>}
+            {user && (user.role === "admin" || user.role === "rector") && <NavLink to="/staf/auditimi">Auditimi</NavLink>}
           </nav>
-          <NavLink to="/hyr" className="btn btn-light">
-            Hyrja e stafit
-          </NavLink>
+          <div className="userbox">
+            {user ? (
+              <>
+                <div className="who">
+                  {user.fullName}
+                  <span>{ROLE[user.role]}</span>
+                </div>
+                <button
+                  className="btn btn-light btn-sm"
+                  onClick={async () => {
+                    await logout();
+                    navigate("/");
+                  }}
+                >
+                  Dil
+                </button>
+              </>
+            ) : (
+              <NavLink to="/hyr" className="btn btn-light btn-sm">
+                Hyrja e stafit
+              </NavLink>
+            )}
+          </div>
         </div>
       </header>
-      <main className="container main">
-        <Suspense fallback={<div className="card muted">Po ngarkohet…</div>}>
+      <main className="container">
+        <Suspense fallback={<div className="card center muted">Po ngarkohet…</div>}>
           <Outlet />
         </Suspense>
       </main>
       <footer className="footer">
-        <div className="container footer-inner">
-          <span>Version demo me të dhëna fiktive</span>
-          <span>W3C VC 2.0 · ecdsa-jcs-2019 · Hyperledger Besu QBFT</span>
+        <div className="container">
+          <span>KADIS · Kosovo Academic Diploma Information System · version demo me të dhëna fiktive</span>
+          <span>W3C VC 2.0 · ecdsa-jcs-2019 · Hyperledger Besu (QBFT)</span>
         </div>
       </footer>
     </div>

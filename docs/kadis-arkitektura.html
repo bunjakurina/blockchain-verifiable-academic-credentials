@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arkitektura e KADIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the architecture of KADIS, read by UP's IT office, MASHTI, AKA and the team that builds it
+   IDEA a university register sheet: ruled like the diploma's frame, every field in its place
+   PICTURE the route of one diploma through four lanes, the proof path (digest only) in signal red
+   COLOUR white ground, black ink, signal red #e4002b for the proof path only, greys for lanes; night #0e0e0e
+   TYPE Archivo at 112% width, 800, for titles and figures; Archivo for text; system mono for code
+   LAYOUT title and lead left, four figures right, the route full width below; phone: title, figures, vertical lanes */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--muted:light-dark(#575757,#a9a9a9);--red:light-dark(#e4002b,#ff5363);--line:light-dark(#dedede,#2d2d2d);--line2:light-dark(#9b9b9b,#5c5c5c);--lane:light-dark(#f3f3f3,#171717);--lane2:light-dark(#e7e7e7,#232323);--card:light-dark(#fff,#0e0e0e);--code:light-dark(#f6f6f6,#151515)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+header{border-top:8px solid var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+h1,h2,.kpi b,.ph b{font-stretch:112%;font-weight:800;letter-spacing:-.02em}
+h1{font-size:clamp(34px,4.4vw,52px);line-height:1.05;margin:0 0 18px;text-wrap:balance}
+.lead{font-size:18px;margin:0 0 14px;max-width:64ch}
+.note{font-size:14px;color:var(--muted);margin:0;max-width:72ch}
+.kpi{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:18px;border-top:2px solid var(--ink)}
+.kpi>*{padding:12px 0;border-bottom:1px solid var(--line)}
+.kpi b{font-size:clamp(32px,3.6vw,46px);line-height:1;text-align:right;white-space:nowrap}
+.kpi b small{font-size:.42em;font-weight:700;letter-spacing:0}
+.kpi span{font-size:15px;align-self:center}
+.route{margin-top:clamp(24px,3vw,40px)}
+.dia{display:block;width:100%;max-width:1100px;height:auto}
+.dia .ln{fill:var(--lane)}
+.dia .pv{fill:var(--lane2)}
+.dia .bx{fill:var(--card);stroke:var(--line2);stroke-width:1.2}
+.dia .k{stroke:var(--red);stroke-width:1.8}
+.dia .ttl{font-size:14.5px;font-weight:700;fill:var(--ink)}
+.dia .sub{font-size:13px;fill:var(--muted)}
+.dia .sub.s{font-size:12px}
+.dia .al{font-size:13px;fill:var(--ink)}
+.dia .al.r{fill:var(--red)}
+.dia .a{fill:none;stroke:var(--ink);stroke-width:1.4}
+.dia .a.r{stroke:var(--red);stroke-width:2}
+.dia .a.d{stroke-dasharray:6 5;animation:run 1.1s linear infinite}
+.dia .mk{fill:var(--ink)}
+.dia .mkr{fill:var(--red)}
+@keyframes run{to{stroke-dashoffset:-11}}
+@media(prefers-reduced-motion:reduce){.dia .a.d{animation:none}}
+.lanes{display:none;gap:8px}
+.lane{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 14px;align-items:start;background:var(--lane);border-radius:8px;padding:12px 14px}
+.lane.pv{background:var(--lane2)}
+.lnm{margin:0;font-weight:700}
+.lnm small,.nd small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;grid-column:2}
+.nd{background:var(--card);border:1.2px solid var(--line2);border-radius:6px;padding:6px 10px;font-weight:700;line-height:1.3}
+.nd.k{border:1.8px solid var(--red)}
+.nd small.r,.ar.r{color:var(--red)}
+.ar{font-size:13px;white-space:nowrap}
+.ar::before{content:"→ "}
+.tag{font-size:13px;color:var(--muted)}
+figcaption{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:84ch}
+@media(max-width:1099px){.dia{display:none}.lanes{display:grid}}
+.toc{background:var(--bg);border-block:1px solid var(--line);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.toc .row{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.toc a{flex:none;text-decoration:none;font-size:15px;padding:12px 9px;border-radius:6px;white-space:nowrap}
+.toc a:hover{background:var(--lane)}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 18px;max-width:32ch;text-wrap:balance;border-top:2px solid var(--ink);padding-top:14px}
+h3{font-size:19px;line-height:1.3;margin:26px 0 8px}
+p,li{max-width:72ch}
+section p{margin:0 0 12px}
+ul,ol{padding-left:1.25em;margin:0 0 12px}
+li{margin:0 0 6px}
+li::marker{color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:8px 56px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 40px;align-items:start}
+.two>div>h3:first-child,.three>div>h3:first-child{margin-top:4px}
+.six{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 40px;list-style:none;padding:0}
+.six li{border-top:1px solid var(--line);padding-top:12px;margin:0}
+.six b{display:block;font-size:18px;margin-bottom:4px}
+.small{font-size:14.5px;color:var(--muted)}
+.tw{overflow-x:auto;margin:6px 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:0}
+thead th{border-bottom:2px solid var(--ink);font-weight:700}
+td:first-child{font-weight:700}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.n{color:var(--muted)}
+.r{color:var(--red)}
+.code{margin:8px 0 18px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.bar span{font-size:14px;color:var(--muted)}
+.copy{min-height:44px;padding:0 16px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:6px;cursor:pointer}
+.copy:hover{background:var(--lane)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+code{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+pre code{font-size:inherit;overflow-wrap:normal}
+.ph{list-style:none;padding:0;margin:0}
+.ph li{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:18px;border-top:1px solid var(--line);padding:14px 0;margin:0;max-width:none}
+.ph b{font-size:clamp(26px,2.6vw,34px);line-height:1}
+.ph h3{margin:2px 0 4px;font-size:17px}
+.ph p{margin:0}
+.src{columns:2 24em;column-gap:48px;padding-left:1.1em}
+.src li{break-inside:avoid;max-width:none}
+footer{border-top:8px solid var(--ink);font-size:14px;color:var(--muted)}
+footer p{margin:0}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lane{grid-template-columns:minmax(0,1fr)}.flow{grid-column:1;flex-direction:column;align-items:stretch}.ar{padding-left:12px}.ar::before{content:"↓ "}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted);font-weight:400}.stack td:first-child{padding-inline-start:0}.stack td:first-child::before{content:none}.ph li{grid-template-columns:5.2rem minmax(0,1fr);gap:12px}}
+</style>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Diploma të UP-së që verifikohen në sekonda, pa noter</h1>
+   <p class="lead">UP-ja e lëshon çdo diplomë edhe si kredencial digjital (W3C VC 2.0), të vulosur me çelësin e saj elektronik. KADIS e regjistron gjurmën e diplomës në një blockchain privat me leje (Hyperledger Besu, QBFT) përmes dy kontratave inteligjente. Punëdhënësi skanon kodin QR dhe e verifikon diplomën vetë, në shfletues, pa noter dhe pa i shkruar universitetit. Në zinxhir nuk shkon asnjë e dhënë personale, vetëm gjurma SHA-256.</p>
+   <p class="note">Dokument arkitekture i projektit KADIS, jo dokument zyrtar i Universitetit të Prishtinës. Të gjithë shembujt përdorin të dhëna fiktive. Adresat <code>verify.uni-pr.edu</code> dhe <code>did:web:uni-pr.edu</code> janë të propozuara dhe nuk ekzistojnë ende.</p>
+  </div>
+  <div class="kpi">
+   <b>0</b><span>të dhëna personale në blockchain</span>
+   <b>2</b><span>prova të pavarura: vula elektronike e UP-së dhe regjistrimi në kontratën DiplomaRegistry</span>
+   <b>4</b><span>validatorë QBFT, secili te një anëtar tjetër i konsorciumit; rrjeti punon edhe kur bie një prej tyre</span>
+   <b>0<small> €</small></b><span>tarifë për diplomë: çmimi i gas-it është zero. Ankorimi përdor 87 326 gas, të matur më 6 dhjetor 2026, por ato nuk paguhen</span>
+  </div>
+ </div>
+
+ <figure class="wrap route" style="margin-bottom:0">
+  <svg class="dia" viewBox="0 0 1000 506" role="img" aria-label="Rruga e një diplome nëpër katër breza: burimet, KADIS në rrjetin e UP-së, blockchain-i privat i konsorciumit dhe përdorimi. Në zinxhir kalon vetëm gjurma; verifikuesi e lexon kontratën përmes portës RPC vetëm-lexim.">
+   <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="mkr" d="M0 0L10 5L0 10z"/></marker>
+   </defs>
+   <rect class="ln" x="0" y="0" width="1000" height="92" rx="8"/>
+   <rect class="ln pv" x="0" y="102" width="1000" height="206" rx="8"/>
+   <rect class="ln" x="0" y="318" width="1000" height="94" rx="8"/>
+   <rect class="ln" x="0" y="422" width="1000" height="84" rx="8"/>
+   <text class="ttl" x="14" y="51">Burimet</text>
+   <text class="ttl" x="14" y="200">KADIS</text><text class="sub" x="14" y="218">rrjeti i UP-së</text>
+   <text class="ttl" x="14" y="361">Blockchain</text><text class="sub" x="14" y="379">privat</text>
+   <text class="ttl" x="14" y="469">Përdorimi</text>
+
+   <rect class="bx" x="104" y="14" width="130" height="56" rx="6"/><text class="ttl" x="169" y="38" text-anchor="middle">SEMS</text><text class="sub" x="169" y="57" text-anchor="middle">notat, ECTS</text>
+   <rect class="bx" x="294" y="14" width="130" height="56" rx="6"/><text class="ttl" x="359" y="38" text-anchor="middle">AKA</text><text class="sub" x="359" y="57" text-anchor="middle">akreditimi</text>
+   <line class="a" x1="169" y1="72" x2="169" y2="117" marker-end="url(#ah)"/><text class="al" x="177" y="86">diplomimi</text>
+   <line class="a" x1="359" y1="72" x2="359" y2="117" marker-end="url(#ah)"/><text class="al" x="367" y="86">programi</text>
+   <line class="a r" x1="520" y1="42" x2="556" y2="42" marker-end="url(#ahr)"/><text class="al r" x="566" y="47">rruga e provës: vetëm gjurmë, pa të dhëna personale</text>
+
+   <rect class="bx" x="104" y="120" width="130" height="56" rx="6"/><text class="ttl" x="169" y="144" text-anchor="middle">Miratimi</text><text class="sub" x="169" y="163" text-anchor="middle">3 role, MFA</text>
+   <rect class="bx" x="294" y="120" width="130" height="56" rx="6"/><text class="ttl" x="359" y="144" text-anchor="middle">Kredenciali</text><text class="sub" x="359" y="163" text-anchor="middle">VC 2.0 + JCS</text>
+   <rect class="bx" x="484" y="120" width="130" height="56" rx="6"/><text class="ttl" x="549" y="144" text-anchor="middle">Vula</text><text class="sub" x="549" y="163" text-anchor="middle">P-256, HSM</text>
+   <rect class="bx" x="674" y="120" width="130" height="56" rx="6"/><text class="ttl" x="739" y="144" text-anchor="middle">Ankorimi</text><text class="sub" x="739" y="163" text-anchor="middle">radhë, 1 shkrues</text>
+   <rect class="bx k" x="864" y="120" width="130" height="56" rx="6"/><text class="ttl" x="929" y="144" text-anchor="middle">Nënshkruesi</text><text class="sub" x="929" y="163" text-anchor="middle">llogaria e UP-së</text>
+   <line class="a" x1="236" y1="148" x2="291" y2="148" marker-end="url(#ah)"/><text class="al" x="264" y="141" text-anchor="middle">rektori</text>
+   <line class="a" x1="426" y1="148" x2="481" y2="148" marker-end="url(#ah)"/><text class="al" x="454" y="141" text-anchor="middle">JCS</text>
+   <line class="a r" x1="616" y1="148" x2="671" y2="148" marker-end="url(#ahr)"/><text class="al r" x="644" y="141" text-anchor="middle">gjurma</text>
+   <line class="a r" x1="806" y1="148" x2="861" y2="148" marker-end="url(#ahr)"/><text class="al r" x="834" y="141" text-anchor="middle">tx</text><text class="al r" x="834" y="166" text-anchor="middle">pa PII</text>
+
+   <rect class="bx" x="104" y="236" width="130" height="56" rx="6"/><text class="ttl" x="169" y="260" text-anchor="middle">PostgreSQL</text><text class="sub" x="169" y="279" text-anchor="middle">PII e enkriptuar</text>
+   <rect class="bx" x="294" y="236" width="130" height="56" rx="6"/><text class="ttl" x="359" y="260" text-anchor="middle">Auditimi</text><text class="sub" x="359" y="279" text-anchor="middle">zinxhir hash-esh</text>
+   <rect class="bx" x="484" y="236" width="130" height="56" rx="6"/><text class="ttl" x="549" y="260" text-anchor="middle">Dokumentet</text><text class="sub" x="549" y="279" text-anchor="middle">PDF, kopja e QR</text>
+   <line class="a" x1="169" y1="178" x2="169" y2="233" marker-end="url(#ah)"/><text class="al" x="177" y="211">ruan</text>
+   <line class="a" x1="359" y1="178" x2="359" y2="233" marker-end="url(#ah)"/><text class="al" x="367" y="211">çdo hap</text>
+   <line class="a" x1="549" y1="178" x2="549" y2="233" marker-end="url(#ah)"/><text class="al" x="557" y="211">PDF me QR</text>
+   <line class="a r" x1="929" y1="178" x2="929" y2="329" marker-end="url(#ahr)"/><text class="al r" x="921" y="262" text-anchor="end">issue(gjurma)</text>
+
+   <rect class="bx" x="104" y="332" width="320" height="56" rx="6"/><text class="ttl" x="264" y="356" text-anchor="middle">Besu QBFT · 4 validatorë</text><text class="sub" x="264" y="375" text-anchor="middle">UP, MASHTI, AKA, një universitet tjetër</text>
+   <rect class="bx" x="674" y="332" width="130" height="56" rx="6"/><text class="ttl" x="739" y="356" text-anchor="middle">Institucionet</text><text class="sub s" x="739" y="375" text-anchor="middle">InstitutionRegistry</text>
+   <rect class="bx k" x="864" y="332" width="130" height="56" rx="6"/><text class="ttl" x="929" y="356" text-anchor="middle">Diplomat</text><text class="sub s" x="929" y="375" text-anchor="middle">DiplomaRegistry</text>
+   <line class="a" x1="862" y1="360" x2="807" y2="360" marker-end="url(#ah)"/><text class="al" x="834" y="353" text-anchor="middle">pyet</text>
+   <line class="a" x1="549" y1="294" x2="549" y2="433" marker-end="url(#ah)"/><text class="al" x="557" y="369">dorëzim</text>
+
+   <rect class="bx" x="484" y="436" width="130" height="56" rx="6"/><text class="ttl" x="549" y="460" text-anchor="middle">I diplomuari</text><text class="sub" x="549" y="479" text-anchor="middle">PDF + VC</text>
+   <rect class="bx" x="674" y="436" width="130" height="56" rx="6"/><text class="ttl" x="739" y="460" text-anchor="middle">Punëdhënësi</text><text class="sub" x="739" y="479" text-anchor="middle">ose ENIC-NARIC</text>
+   <rect class="bx" x="864" y="436" width="130" height="56" rx="6"/><text class="ttl" x="929" y="460" text-anchor="middle">Verifikimi</text><text class="sub" x="929" y="479" text-anchor="middle">në shfletues</text>
+   <line class="a" x1="616" y1="464" x2="671" y2="464" marker-end="url(#ah)"/><text class="al" x="644" y="457" text-anchor="middle">ndan</text>
+   <line class="a" x1="806" y1="464" x2="861" y2="464" marker-end="url(#ah)"/><text class="al" x="834" y="457" text-anchor="middle">QR</text>
+   <line class="a r d" x1="929" y1="390" x2="929" y2="433" marker-end="url(#ahr)"/><text class="al r" x="921" y="405" text-anchor="end">lexon (eth_call)</text>
+  </svg>
+
+  <div class="lanes">
+   <div class="lane"><p class="lnm">Burimet</p><div class="flow"><span class="nd">SEMS<small>notat, ECTS</small></span><span class="nd">AKA<small>akreditimi</small></span></div></div>
+   <div class="lane pv"><p class="lnm">KADIS<small>rrjeti i UP-së</small></p>
+    <div class="flow"><span class="nd">Miratimi<small>3 role, MFA</small></span><span class="ar">rektori</span><span class="nd">Kredenciali<small>VC 2.0 + JCS</small></span><span class="ar">JCS</span><span class="nd">Vula<small>P-256, HSM</small></span><span class="ar r">gjurma</span><span class="nd">Ankorimi<small>radhë, 1 shkrues</small></span><span class="ar r">tx pa PII</span><span class="nd k">Nënshkruesi<small>llogaria e UP-së</small></span></div>
+    <div class="flow"><span class="tag">Ruajtja:</span><span class="nd">PostgreSQL<small>PII e enkriptuar</small></span><span class="nd">Auditimi<small>zinxhir hash-esh</small></span><span class="nd">Dokumentet<small>PDF, kopja e QR</small></span></div>
+   </div>
+   <div class="lane"><p class="lnm">Blockchain<small>privat</small></p><div class="flow"><span class="ar r">issue(gjurma) nga Nënshkruesi</span><span class="nd k">Diplomat<small>DiplomaRegistry</small></span><span class="ar">pyet</span><span class="nd">Institucionet<small>InstitutionRegistry</small></span><span class="tag">mbi Besu QBFT, 4 validatorë: UP, MASHTI, AKA, një universitet tjetër</span></div></div>
+   <div class="lane"><p class="lnm">Përdorimi</p><div class="flow"><span class="ar">dorëzim nga Dokumentet</span><span class="nd">I diplomuari<small>PDF + VC</small></span><span class="ar">ndan</span><span class="nd">Punëdhënësi<small>ose ENIC-NARIC</small></span><span class="ar">QR</span><span class="nd">Verifikimi<small class="r">lexon kontratat (eth_call)</small></span></div></div>
+  </div>
+  <figcaption>Rruga e një diplome. Të dhënat personale nuk dalin nga brezi KADIS, që punon në rrjetin e UP-së. Në blockchain-in privat të konsorciumit shkon vetëm gjurma SHA-256 (vija e kuqe), e nënshkruar nga llogaria lëshuese e UP-së. Verifikuesi lexon DiplomaRegistry dhe InstitutionRegistry përmes portës RPC vetëm-lexim; bazën e të dhënave të UP-së nuk e pyet kurrë.</figcaption>
+ </figure>
+</header>
+
+<nav class="toc" aria-label="Seksionet">
+ <div class="wrap row">
+  <a href="#perfundimi">Përfundimi</a><a href="#sot">Sot</a><a href="#komponentet">Komponentët</a><a href="#te-dhenat">Të dhënat</a><a href="#formatet">Formatet</a><a href="#kontratat">Kontratat</a><a href="#rrjeti">Rrjeti</a><a href="#rrjedhat">Rrjedhat</a><a href="#siguria">Siguria</a><a href="#prodhimi">Prodhimi</a><a href="#jashte">Jashtë Kosovës</a><a href="#rekomandimi">Rekomandimi</a><a href="#ndertimi">Ndërtimi</a><a href="#burimet">Burimet</a>
+ </div>
+</nav>
+
+<main>
+<section class="band" id="perfundimi"><div class="wrap">
+ <h2>UP-ja lëshon, konsorciumi dëshmon, kushdo verifikon</h2>
+ <ul class="six">
+  <li><b>Kredencial W3C VC 2.0</b>I vulosur me çelësin P-256 të UP-së (<code>ecdsa-jcs-2019</code>). Fushat e diplomës ndjekin modelin evropian ELM, që më vonë të eksportohen në Europass.</li>
+  <li><b>PDF me QR dhe VC brenda</b>PDF-ja mban kredencialin dhe dëftesën e ankorimit si skedarë të bashkëngjitur. Diploma në letër mbetet si sot; i shtohet vetëm QR-ja.</li>
+  <li><b>Blockchain privat me leje</b>Hyperledger Besu me konsensus QBFT dhe katër validatorë të konsorciumit. Pa token, pa tarifa dhe pa varësi nga ndonjë rrjet publik ose shërbim i jashtëm.</li>
+  <li><b>Dy kontrata inteligjente</b>InstitutionRegistry mban institucionet e besuara dhe çelësat publikë të vulës. DiplomaRegistry mban gjurmën dhe statusin e çdo diplome, pa asnjë të dhënë personale.</li>
+  <li><b>Verifikim në shfletues</b>QR-ja hap portalin. Shfletuesi dekripton kopjen, rillogarit gjurmën, lexon kontratat dhe kontrollon vulën. Verifikuesi nuk hap llogari dhe nuk instalon asgjë.</li>
+  <li><b>I ndërtuar dhe i testuar</b>Rrjeti, kontratat, backend-i dhe portali punojnë së bashku. Testi automatik kalon 15 hapa, nga SEMS deri te revokimi.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="sot"><div class="wrap">
+ <h2>Sot noteri vërteton kopjen, askush nuk vërteton diplomën</h2>
+ <div class="two">
+  <div>
+   <h3>Çfarë ka diploma e FIEK-ut</h3>
+   <p>Diploma e Fakultetit të Inxhinierisë Elektrike dhe Kompjuterike është dygjuhëshe (shqip dhe anglisht). Ka këto fusha: emrin, emrin e prindit dhe mbiemrin; datën dhe vendin e lindjes; vitin akademik të regjistrimit; datën e përfundimit dhe programin; titullin e fituar, p.sh. Baçelor i Shkencave të Inxhinierisë Kompjuterike; nivelin 6 sipas Kornizës Kombëtare të Kualifikimeve; 180 pikë ECTS; notën mesatare; vendin dhe datën e lëshimit; numrin e diplomës; nënshkrimet e Dekanit dhe të Rektorit dhe vulën.</p>
+   <p>Çdo fushë kalon një për një në VC. Tabela e të dhënave më poshtë tregon ku ruhet secila.</p>
+  </div>
+  <div>
+   <h3>Pse nuk mjafton</h3>
+   <ul>
+    <li>Kopja e noterizuar vërteton vetëm se kopja përputhet me origjinalin, jo se diploma është e vërtetë. Kushton zakonisht 1 € për faqe plus TVSH, për çdo aplikim.</li>
+    <li>Verifikimi zyrtar përmes eKosovës mund të zgjasë deri në 55 ditë. Këtë shifër nuk e kemi vërtetuar: faqja e shërbimit nuk u hap më 5 dhjetor 2026.</li>
+    <li>Të dhënat nuk lexohen nga makina: çdo punëdhënës ose universitet jashtë vendit i rishkruan me dorë.</li>
+    <li>SEMS i UP-së ka tashmë modul për diplomat. KADIS ndërtohet mbi të, nuk e zëvendëson.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="komponentet"><div class="wrap">
+ <h2>Dymbëdhjetë komponentë, secili me një punë të vetme</h2>
+ <p>Të gjithë punojnë brenda rrjetit të UP-së, përveç portalit të verifikimit dhe nyjeve të blockchain-it, që i mbajnë anëtarët e konsorciumit.</p>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>Komponenti</th><th>Çfarë bën</th><th>Teknologjia</th></tr></thead>
+  <tbody>
+   <tr><td>Lidhësi me SEMS</td><td>Merr diplomimet dhe kontrollon ECTS-të, notën mesatare dhe akreditimin e programit. Rastet që nuk i plotësojnë kushtet i refuzon me arsye.</td><td>REST me çelës API; në prodhim mTLS</td></tr>
+   <tr><td>Rrjedha e miratimit</td><td>Referenti e kontrollon rastin dhe e dërgon, dekani e miraton, rektori jep miratimin përfundimtar. Askush nuk e kryen hapin e tjetrit.</td><td>role dhe sesione; në prodhim SSO dhe MFA</td></tr>
+   <tr><td>Ndërtuesi i kredencialit</td><td>Ndërton VC 2.0 me fushat e diplomës dhe e kanonizon me JCS.</td><td>JSON, RFC 8785</td></tr>
+   <tr><td>Shërbimi i vulës</td><td>Vendos vulën elektronike të UP-së mbi VC-në.</td><td>P-256 <code>ecdsa-jcs-2019</code>; në prodhim HSM (PKCS#11) dhe PAdES për PDF-në</td></tr>
+   <tr><td>Shërbimi i ankorimit</td><td>Radhë me një shkrues të vetëm. Dërgon <code>issue(gjurma)</code>, pastaj e lexon regjistrimin nga zinxhiri dhe e krahason. Një provë e dytë nuk krijon regjistrim të dytë.</td><td>ethers 6, transaksione me gas falas</td></tr>
+   <tr><td>Gjeneruesi i PDF-së</td><td>PDF me QR-në dhe me <code>diploma-vc.json</code> e <code>ankorimi.json</code> të bashkëngjitura; ruhet një herë, i enkriptuar.</td><td>pdf-lib, qrcode</td></tr>
+   <tr><td>Kopja e verifikimit</td><td>Kopje e enkriptuar e VC-së dhe e dëftesës. Çelësi është vetëm në QR, pas shenjës <code>#</code>, prandaj serveri nuk e lexon dot.</td><td>AES-128-GCM, gzip, WebCrypto</td></tr>
+   <tr><td>Rrjeti blockchain</td><td>Katër validatorë me QBFT, me listë të lejuar nyjesh dhe llogarish.</td><td>Hyperledger Besu 26.11, chainId 38383</td></tr>
+   <tr><td>InstitutionRegistry</td><td>Institucionet e konsorciumit, llogaritë e tyre lëshuese dhe çelësat publikë të vulës, me kohën kur u shtuan dhe kur u tërhoqën.</td><td>Solidity 0.8.24, OpenZeppelin AccessControl</td></tr>
+   <tr><td>DiplomaRegistry</td><td>Një regjistrim për çdo gjurmë: institucioni, llogaria, koha, statusi, arsyeja e revokimit dhe diploma zëvendësuese.</td><td>Solidity 0.8.24</td></tr>
+   <tr><td>Portali dhe porta RPC</td><td>Faqe publike që verifikon në shfletues. Porta <code>/rpc</code> lejon vetëm lexime ndaj kontratave të KADIS.</td><td>React 19, Vite, ethers; Fastify 5</td></tr>
+   <tr><td>Auditimi</td><td>Çdo veprim shkruhet në një regjistër ku çdo hyrje mban gjurmën e hyrjes paraprake. Tabela nuk lejon <code>UPDATE</code> ose <code>DELETE</code>.</td><td>PostgreSQL, trigger</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="te-dhenat"><div class="wrap">
+ <h2>Të dhënat personale mbeten në UP; në zinxhir shkon vetëm gjurma</h2>
+ <p>Rregulli: çdo e dhënë ruhet vetëm aty ku i duhet punës. VC-ja dhe PDF-ja i kalojnë të diplomuarit, që i ndan me kë të dojë. Kontratat nuk kanë asnjë fushë për emra.</p>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>E dhëna</th><th>PostgreSQL i KADIS</th><th>VC dhe PDF</th><th>Kopja e QR-së</th><th class="r">Blockchain</th></tr></thead>
+  <tbody>
+   <tr><td>Emri dhe mbiemri</td><td>i enkriptuar</td><td>po</td><td>i enkriptuar</td><td class="n">jo</td></tr>
+   <tr><td>Data dhe vendi i lindjes</td><td>të enkriptuara</td><td>po</td><td>të enkriptuara</td><td class="n">jo</td></tr>
+   <tr><td>ID e studentit, nota mesatare, tema</td><td>të enkriptuara</td><td>po</td><td>të enkriptuara</td><td class="n">jo</td></tr>
+   <tr><td>Programi, titulli, niveli, ECTS</td><td>kodi i programit; pjesa tjetër e enkriptuar</td><td>po</td><td>të enkriptuara</td><td class="n">jo</td></tr>
+   <tr><td>Numri i diplomës</td><td>po</td><td>po</td><td>i enkriptuar</td><td class="n">jo</td></tr>
+   <tr><td>Numri personal</td><td>nuk ruhet; në prodhim i enkriptuar, vetëm për lidhjen me eKosovën</td><td class="n">jo</td><td class="n">jo</td><td class="n">jo</td></tr>
+   <tr><td>Gjurma SHA-256 e VC-së</td><td>po</td><td>në <code>ankorimi.json</code></td><td>po</td><td class="r">po, si çelës i regjistrimit</td></tr>
+   <tr><td>Statusi dhe arsyeja e revokimit</td><td>po</td><td class="n">jo</td><td class="n">jo</td><td class="r">po, arsyeja si kod i shkurtër</td></tr>
+   <tr><td>Institucioni dhe llogaria lëshuese</td><td>po</td><td>po</td><td>po</td><td class="r">po</td></tr>
+   <tr><td>Çelësi publik i vulës</td><td class="n">jo; çelësi privat në HSM</td><td>ID-ja e çelësit</td><td>ID-ja e çelësit</td><td class="r">po, në InstitutionRegistry</td></tr>
+   <tr><td>Kush verifikoi dhe kur</td><td class="n">jo</td><td class="n">jo</td><td class="n">jo</td><td class="n">jo</td></tr>
+  </tbody>
+ </table></div>
+ <div class="two">
+  <p><b>Pse kështu.</b> Nëse fshihen VC-ja dhe kopjet e saj jashtë zinxhirit, gjurma në zinxhir nuk lidhet më me askënd. Kjo e lehtëson të drejtën për fshirje sipas Ligjit 06/L-082. Edhe revokimi shkruan vetëm një kod (<code>data-error</code>, <code>senate-decision</code> etj.), jo tekst të lirë. Portali sheh vetëm kërkesën për kopjen e enkriptuar; çelësin në QR nuk e merr kurrë.</p>
+  <p><b>Si ruhen.</b> Të dhënat personale dhe VC-ja ruhen në PostgreSQL me AES-256-GCM, me një çelës të veçantë (DEK) për çdo diplomë. DEK-u mbështillet me çelësin kryesor, që në prodhim mbahet në KMS ose HSM. Çdo tekst i enkriptuar lidhet me diplomën dhe qëllimin e vet (AAD), prandaj nuk mund të zhvendoset te një diplomë tjetër. PDF-ja ruhet një herë, e enkriptuar; në prodhim në ruajtje objektesh me Object Lock (WORM). Çelësi i QR-së ruhet edhe ai i enkriptuar, që stafi ta shtypë QR-në sërish.</p>
+ </div>
+</div></section>
+
+<section class="band" id="formatet"><div class="wrap">
+ <h2>Tre objekte: kredenciali, regjistrimi në zinxhir dhe dëftesa e ankorimit</h2>
+ <div class="two">
+  <div>
+   <h3>Kredenciali (VC 2.0)</h3>
+   <p>Shkon te i diplomuari, brenda PDF-së dhe në kopjen e QR-së. Shembulli është nxjerrë nga sistemi demo, me të dhëna fiktive.</p>
+   <div class="code"><div class="bar"><span>diploma-vc.json, i shkurtuar te proofValue</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>{
+  "@context": ["https://www.w3.org/ns/credentials/v2"],
+  "id": "urn:uuid:eec61cbb-61b0-4f03-bec8-0b7e4e4f8e6d",
+  "type": ["VerifiableCredential", "KadisDiplomaCredential"],
+  "issuer": {
+    "id": "did:web:uni-pr.edu",
+    "name": "Universiteti i Prishtinës “Hasan Prishtina”"
+  },
+  "validFrom": "2026-12-06T15:02:52Z",
+  "name": "Diplomë Bachelor - Inxhinieri Kompjuterike dhe Softuerike",
+  "credentialSubject": {
+    "type": "Graduate",
+    "studentId": "FIEK-2023-0117",
+    "givenName": "Arta",
+    "familyName": "Krasniqi",
+    "birthDate": "2004-04-15",
+    "birthPlace": "Prishtinë",
+    "achievement": {
+      "type": "Diploma",
+      "diplomaNumber": "FIEK-2026-000002",
+      "title": "Bachelor i Shkencave Inxhinierike (BSc) në Inxhinieri Kompjuterike dhe Softuerike",
+      "level": "Bachelor",
+      "eqfLevel": 6,
+      "programme": "Inxhinieri Kompjuterike dhe Softuerike",
+      "programmeCode": "FIEK-BSC-IKS",
+      "faculty": "Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike",
+      "ects": 180,
+      "averageGrade": 9.12,
+      "gradingScale": "6-10",
+      "completionDate": "2026-07-10",
+      "accreditation": {
+        "agency": "Agjencia e Kosovës për Akreditim (AKA)",
+        "decision": "AKA-DEMO-2024/017",
+        "validUntil": "2029-09-30"
+      },
+      "thesisTitle": "Verifikimi i diplomave me kredenciale të verifikueshme dhe blockchain"
+    }
+  },
+  "credentialStatus": {
+    "id": "eip155:38383:0x817BF4435d602c17dEEb1F2EB6E081ADB5702112",
+    "type": "KadisBlockchainStatus",
+    "chainId": 38383,
+    "registry": "0x817BF4435d602c17dEEb1F2EB6E081ADB5702112"
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "ecdsa-jcs-2019",
+    "created": "2026-12-06T15:02:52Z",
+    "verificationMethod": "did:web:uni-pr.edu#seal-2026-1",
+    "proofPurpose": "assertionMethod",
+    "@context": ["https://www.w3.org/ns/credentials/v2"],
+    "proofValue": "z4wqhGHXPQH8hEJH…ZxB4S4BAo4c2"
+  }
+}</code></pre></div>
+  </div>
+  <div>
+   <h3>Regjistrimi në DiplomaRegistry</h3>
+   <p>Çelësi është gjurma e VC-së së vulosur. Kontrata nuk di asgjë për studentin: as emrin, as programin, as notën.</p>
+   <div class="code"><div class="bar"><span>getRecord, e njëjta diplomë</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>getRecord(0x4f5a7f08…7c231a15)
+{
+  institutionId: 1,
+  issuer:        0x4da6Be5935f2F08aD09d88b0AE904fD923Ef1cBB,
+  issuedAt:      1796569373,   // 06.12.2026 16:02:53, blloku #142
+  status:        1,            // 0 nuk ekziston · 1 aktive · 2 e revokuar
+  revokedAt:     0,
+  reason:        0x00…00,      // p.sh. "data-error" pas revokimit
+  replacedBy:    0x00…00       // gjurma e diplomës zëvendësuese
+}</code></pre></div>
+   <h3>Dëftesa e ankorimit</h3>
+   <p>Bashkëngjitet në PDF si <code>ankorimi.json</code>, jashtë VC-së, sepse VC-ja nuk mund të mbajë gjurmën e vet. Dëftesa vetëm i shkurton kërkimet; burimi i së vërtetës mbetet kontrata.</p>
+   <div class="code"><div class="bar"><span>ankorimi.json</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>{
+  "type": "KadisAnchorReceipt",
+  "version": 1,
+  "chainId": 38383,
+  "registry": "0x817BF4435d602c17dEEb1F2EB6E081ADB5702112",
+  "digest": "0x4f5a7f08d09d5b5e05b9efd5dfc0e627fb1a658b840efacac518405c7c231a15",
+  "transactionHash": "0x5b31da00e2ff00e202df400aeaf9f1913cceb099fb571ea412d47f9d35af19c7",
+  "blockNumber": 142,
+  "blockHash": "0xc3bfb707178c3693c7750c6cd3dbd517b0f528d15990ad654f70f7695889bd99",
+  "anchoredAt": "2026-12-06T15:02:53.000Z",
+  "institutionId": 1,
+  "issuerAccount": "0x4da6Be5935f2F08aD09d88b0AE904fD923Ef1cBB"
+}</code></pre></div>
+   <h3>Rregullat</h3>
+   <ul>
+    <li>JCS (RFC 8785) para çdo hash-i dhe çdo nënshkrimi.</li>
+    <li>Gjurma është SHA-256 e JCS-së së VC-së së vulosur, pra mbulon edhe <code>proof</code>-in.</li>
+    <li>Vula: <code>ecdsa-jcs-2019</code>; konfigurimi i provës mban <code>@context</code>-in e dokumentit; nënshkrimi P-256 r‖s në base58btc.</li>
+    <li>Kopja e QR-së: AES-128-GCM mbi JSON-in e ngjeshur me gzip, e lidhur me ID-në e kopjes. Çelësi 128-bit qëndron vetëm në fragmentin <code>#k=</code>.</li>
+    <li>ID-të publike janë UUID të rastësishme; numri i diplomës nuk del kurrë në URL.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="kontratat"><div class="wrap">
+ <h2>Dy kontrata: kush mund të lëshojë dhe çfarë u lëshua</h2>
+ <div class="two">
+  <div>
+   <h3>InstitutionRegistry</h3>
+   <p>Lista e besuar e konsorciumit. E menaxhojnë qeverisësit (roli <code>GOVERNOR_ROLE</code>, në prodhim një multisig i MASHTI-t dhe AKA-s). Çelësi i vulës merret nga zinxhiri, jo nga serveri i universitetit, prandaj një server i komprometuar nuk mund të ndërrojë çelësin.</p>
+   <div class="code"><div class="bar"><span>Ndërfaqja</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>struct Institution { string did; string name; bool active; uint64 registeredAt; }
+struct SealKey { bytes publicKey; uint64 addedAt; uint64 revokedAt; }
+
+// vetëm GOVERNOR_ROLE
+addInstitution(did, name) returns (uint32 id)
+setInstitutionActive(id, active)
+addIssuer(id, account)
+removeIssuer(account)
+addSealKey(id, keyId, publicKey)   // P-256 i ngjeshur, 33 bajtë
+revokeSealKey(id, keyId)
+
+// lexim për këdo
+getInstitution(id)
+idOfDid(did)
+getSealKey(id, keyId)
+activeInstitutionOf(account)</code></pre></div>
+  </div>
+  <div>
+   <h3>DiplomaRegistry</h3>
+   <p>Një regjistrim për çdo diplomë. Shkruajnë vetëm llogaritë aktive të një institucioni aktiv. Revokimin mund ta bëjë çdo llogari aktive e të njëjtit institucion, kështu që ndërrimi i llogarive nuk i bllokon diplomat e vjetra.</p>
+   <div class="code"><div class="bar"><span>Ndërfaqja</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>enum Status { None, Active, Revoked }
+struct Record {
+  uint32 institutionId; address issuer; uint64 issuedAt;
+  Status status; uint64 revokedAt; bytes32 reason; bytes32 replacedBy;
+}
+
+// vetëm llogaritë aktive të një institucioni aktiv
+issue(digest)
+issueBatch(digests)
+revoke(digest, reason, replacedBy)
+
+// lexim për këdo
+getRecord(digest)
+totalIssued()
+totalRevoked()
+
+event DiplomaIssued(digest, institutionId, issuer)
+event DiplomaRevoked(digest, institutionId, reason, replacedBy)</code></pre></div>
+  </div>
+ </div>
+ <h3>Çfarë refuzojnë kontratat</h3>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>Gabimi</th><th>Çfarë ndalon</th></tr></thead>
+  <tbody>
+   <tr><td><code>NotAnActiveIssuer</code></td><td>Një llogari e panjohur, ose llogaria e një institucioni të pezulluar, nuk shkruan dot.</td></tr>
+   <tr><td><code>AlreadyRecorded</code></td><td>E njëjta gjurmë nuk regjistrohet dy herë, as nga i njëjti institucion.</td></tr>
+   <tr><td><code>WrongInstitution</code></td><td>Një universitet nuk mund të revokojë diplomat e një tjetri.</td></tr>
+   <tr><td><code>AlreadyRevoked</code>, <code>UnknownDiploma</code></td><td>Revokimi bëhet një herë dhe vetëm për diploma që ekzistojnë.</td></tr>
+   <tr><td><code>InvalidPublicKey</code>, <code>SealKeyExists</code></td><td>Pranohen vetëm çelësa P-256 të ngjeshur, dhe një ID çelësi nuk ripërdoret.</td></tr>
+   <tr><td><code>DidAlreadyRegistered</code>, <code>IssuerAlreadyAssigned</code></td><td>Një DID i përket një institucioni, dhe një llogari lëshon vetëm për një institucion.</td></tr>
+  </tbody>
+ </table></div>
+ <p class="small">12 teste Hardhat i mbulojnë të gjitha këto raste, bashkë me rrotullimin e çelësit dhe pezullimin e institucionit.</p>
+</div></section>
+
+<section class="band" id="rrjeti"><div class="wrap">
+ <h2>Rrjeti: katër validatorë, leje për çdo nyje dhe çdo llogari</h2>
+ <div class="two">
+  <div>
+   <ul>
+    <li><b>QBFT:</b> një bllok çdo 2 sekonda, me finalitet të menjëhershëm: një bllok i pranuar nuk kthehet mbrapsht. Me 4 validatorë rrjeti toleron një nyje me defekt ose keqdashëse (3f+1).</li>
+    <li><b>Lista e nyjeve:</b> vetëm katër nyjet e konsorciumit mund të lidhen. Një validator i ri shtohet me votim QBFT.</li>
+    <li><b>Lista e llogarive:</b> vetëm qeverisësi dhe llogaria lëshuese e UP-së dërgojnë transaksione. Leximi është i lirë.</li>
+    <li><b>Gas falas:</b> <code>zeroBaseFee</code> dhe çmim minimal 0, me EVM London. Nuk ka token dhe nuk ka tarifa.</li>
+    <li><b>Porta RPC:</b> publiku nuk lidhet drejtpërdrejt me nyjet. Porta <code>/rpc</code> lejon vetëm <code>eth_call</code> dhe <code>eth_getLogs</code> ndaj kontratave të KADIS, receipts dhe blocks, në grupe deri në 20 kërkesa. Çdo shkrim refuzohet.</li>
+   </ul>
+   <div class="code"><div class="bar"><span>genesis.json dhe permissions_config.toml, të shkurtuara</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>"config": {
+  "chainId": 38383, "berlinBlock": 0, "londonBlock": 0, "zeroBaseFee": true,
+  "qbft": { "blockperiodseconds": 2, "epochlength": 30000, "requesttimeoutseconds": 4 }
+}
+
+accounts-allowlist=["0x5230…98ba", "0x4da6…1cbb"]   # qeverisësi, UP-ja
+nodes-allowlist=["enode://c4ea…@172.16.239.11:30303", …]   # 4 validatorët</code></pre></div>
+  </div>
+  <div>
+   <h3>Pse privat dhe jo publik</h3>
+   <div class="tw"><table class="stack">
+    <thead><tr><th>Çështja</th><th>Blockchain privat i konsorciumit</th><th>Zinxhir publik</th></tr></thead>
+    <tbody>
+     <tr><td>Kostoja</td><td>Pa tarifa; paguhet vetëm infrastruktura e nyjeve</td><td>Tarifë për çdo transaksion, në një token që ndryshon çmim</td></tr>
+     <tr><td>Kush shkruan</td><td>Vetëm llogaritë që lejon konsorciumi</td><td>Kushdo që ka token</td></tr>
+     <tr><td>Kush lexon</td><td>Kushdo përmes portës vetëm-lexim; çdo anëtar mund ta pasqyrojë portën</td><td>Kushdo, me çdo eksplorues</td></tr>
+     <tr><td>Finaliteti</td><td>I menjëhershëm, pas çdo blloku</td><td>Varet nga rrjeti</td></tr>
+     <tr><td>Besimi</td><td>Aq i pavarur sa validatorët: duhen operatorë të ndryshëm, jo katër nyje të UP-së</td><td>I pavarur nga çdo institucion</td></tr>
+     <tr><td>Privatësia</td><td>Vetëm gjurmë; edhe ritmi i lëshimit mbetet brenda konsorciumit</td><td>Vetëm gjurmë, por kushdo e sheh ritmin e lëshimit</td></tr>
+    </tbody>
+   </table></div>
+   <p class="small">Vendimi kryesor i qeverisjes: nëse UP-ja i mban të katër validatorët, zinxhiri nuk shton prova të pavarura përtej vulës. Prandaj secilin validator duhet ta mbajë një anëtar tjetër.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="rrjedhat"><div class="wrap">
+ <h2>Lëshimi, verifikimi dhe revokimi, hap pas hapi</h2>
+ <div class="three">
+  <div>
+   <h3>Lëshimi</h3>
+   <ol>
+    <li>SEMS ia dërgon diplomimin lidhësit. Lidhësi kontrollon ECTS-të, notën dhe akreditimin; rastet e pavlefshme i refuzon me arsye.</li>
+    <li>Referenti e kontrollon dhe e dërgon te dekani; dekani miraton; rektori jep miratimin përfundimtar.</li>
+    <li>KADIS ndërton VC-në, e kanonizon me JCS dhe e vulos me çelësin P-256 të UP-së.</li>
+    <li>Llogarit gjurmën dhe thërret <code>issue(gjurma)</code> nga llogaria lëshuese e UP-së. Pasi hyn në bllok, e lexon regjistrimin nga zinxhiri dhe e krahason.</li>
+    <li>Krijon kopjen e enkriptuar për QR-në dhe PDF-në me QR, VC-në dhe dëftesën; e ruan një herë, të enkriptuar.</li>
+    <li>I diplomuari e merr PDF-në (në prodhim përmes portalit ose eKosovës); diploma në letër shtypet me të njëjtën QR.</li>
+   </ol>
+  </div>
+  <div>
+   <h3>Verifikimi</h3>
+   <ol>
+    <li>Punëdhënësi skanon QR-në: <code>/v/&lt;id&gt;#k=&lt;çelësi&gt;</code>. Shfletuesi nuk e dërgon kurrë pjesën pas <code>#</code>. Ose ngarkon PDF-në, që e ka VC-në brenda.</li>
+    <li>Shfletuesi shkarkon kopjen e enkriptuar dhe e dekripton vetë.</li>
+    <li>Rillogarit gjurmën dhe e kërkon në DiplomaRegistry.</li>
+    <li>Kontrollon që DID-i i institucionit në InstitutionRegistry përputhet me lëshuesin e VC-së.</li>
+    <li>Merr çelësin e vulës nga InstitutionRegistry. Çelësi duhet të jetë regjistruar para ankorimit dhe të mos jetë tërhequr para tij.</li>
+    <li>Verifikon vulën dhe statusin, dhe tregon rezultatin: e vlefshme, e revokuar (me arsyen) ose e pavlefshme. Për një dokument të ndryshuar tregon edhe që vula nuk përputhet.</li>
+   </ol>
+   <p class="small">Të gjitha kontrollet bëhen në shfletues. Askush në UP nuk duhet t'i përgjigjet kërkesës.</p>
+  </div>
+  <div>
+   <h3>Revokimi dhe korrigjimi</h3>
+   <ul>
+    <li><b>Revokimi:</b> rektori zgjedh arsyen (gabim në të dhëna, zëvendësim, vendim i Senatit, vendim gjykate, mashtrim) dhe KADIS thërret <code>revoke</code>. Çdo kopje e vjetër e PDF-së del menjëherë e revokuar.</li>
+    <li><b>Korrigjimi</b>, p.sh. gabim në emër: lëshohet diplomë e re me gjurmë të re. E vjetra revokohet me arsyen <code>replaced</code> dhe lidhet me pasardhësen përmes <code>replacedBy</code>.</li>
+    <li><b>Rrotullimi i çelësit:</b> qeverisësi shton çelësin e ri dhe tërheq të vjetrin. Diplomat e vulosura para tërheqjes mbeten të vlefshme, sepse verifikuesi e krahason kohën e ankorimit me kohën e tërheqjes.</li>
+    <li><b>Diplomat e vjetra:</b> lëshohen me kërkesë; gjeneratat që janë në SEMS përpunohen në grupe me <code>issueBatch</code>.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="siguria"><div class="wrap">
+ <h2>Çdo kërcënim ka mbrojtjen e vet; ligji kërkon DPIA dhe vendim të Senatit</h2>
+ <div class="two">
+  <div class="tw"><table class="stack">
+   <thead><tr><th>Kërcënimi</th><th>Mbrojtja</th></tr></thead>
+   <tbody>
+    <tr><td>PDF ose VC e ndryshuar</td><td>Gjurma nuk gjendet në DiplomaRegistry dhe vula nuk përputhet; portali e tregon menjëherë</td></tr>
+    <tr><td>Lëshues i rremë</td><td>Shkruajnë vetëm llogaritë që lejon konsorciumi, si në listën e Besu ashtu edhe në kontratë. DID-i dhe çelësi i vulës merren nga InstitutionRegistry</td></tr>
+    <tr><td>Punonjës keqdashës</td><td>Tre role të ndara, MFA në prodhim, auditim me zinxhir hash-esh</td></tr>
+    <tr><td>Vjedhja e çelësit të vulës</td><td>Çelësi nuk del nga HSM-ja dhe tërhiqet në InstitutionRegistry. Një diplomë e vulosur me të, por e paankoruar nga llogaria e UP-së, nuk kalon</td></tr>
+    <tr><td>Vjedhja e llogarisë lëshuese</td><td>Web3Signer me HSM; qeverisësi e heq me <code>removeIssuer</code>; çdo shkrim mbetet i dukshëm në zinxhir</td></tr>
+    <tr><td>Validator i komprometuar</td><td>QBFT toleron një nga katër; validatorët janë te institucione të ndryshme</td></tr>
+    <tr><td>Portali lexon diplomat</td><td>Kopja është e enkriptuar dhe çelësi është vetëm në QR, pas <code>#</code></td></tr>
+    <tr><td>Numërimi i diplomave</td><td>UUID të rastësishme, pa numra rendorë në URL; pa çelësin kopja nuk lexohet</td></tr>
+    <tr><td>Sulm ndaj RPC-së</td><td>Porta lejon vetëm lexime ndaj kontratave të KADIS; nyjet nuk dalin në internet</td></tr>
+    <tr><td>Humbja e të dhënave</td><td>Kopje rezervë të enkriptuara, ruajtje WORM; zinxhiri ruhet i plotë në katër nyje</td></tr>
+   </tbody>
+  </table></div>
+  <div>
+   <h3>Ligji</h3>
+   <ul>
+    <li><b>Ligji 06/L-082</b> për mbrojtjen e të dhënave personale, nën mbikëqyrjen e AIP-së: para pilotit duhen DPIA, bazë ligjore për përpunimin dhe njoftim për të diplomuarit.</li>
+    <li><b>Ligji 08/L-022</b> për identifikimin elektronik dhe shërbimet e besuara, i përafruar me eIDAS: aktet nënligjore ende mungojnë, prandaj fillojmë me PKI-në e vetë UP-së dhe kalojmë te vula e kualifikuar kur të ketë ofrues të akredituar.</li>
+    <li><b>Vlera ligjore:</b> diploma digjitale ka nevojë për vendim të Senatit të UP-së dhe udhëzim administrativ të MASHTI-t.</li>
+    <li><b>Konsorciumi:</b> marrëveshje mes anëtarëve për mbajtjen e validatorëve, shtimin e anëtarëve të rinj dhe rolin e qeverisësit.</li>
+   </ul>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="prodhimi"><div class="wrap">
+ <h2>Në prodhim: çelësat në HSM, validatorët te katër anëtarë, pa tarifa</h2>
+ <div class="two">
+  <div>
+   <div class="tw"><table class="stack">
+    <thead><tr><th>Në demo</th><th>Në prodhim</th></tr></thead>
+    <tbody>
+     <tr><td>Çelësi i vulës dhe çelësat e llogarive në <code>.env</code></td><td>HSM (PKCS#11); llogaritë nënshkruajnë përmes Web3Signer me HSM</td></tr>
+     <tr><td>4 validatorë në një kompjuter</td><td>Secili validator te një anëtar: UP, MASHTI, AKA, një universitet tjetër</td></tr>
+     <tr><td>Qeverisësi është një llogari</td><td>Multisig i MASHTI-t dhe AKA-s</td></tr>
+     <tr><td>PDF me VC të bashkëngjitur</td><td>PDF/A-3 i plotë dhe vulë PAdES nga i njëjti HSM</td></tr>
+     <tr><td>Dosja <code>storage/</code> me skedarë vetëm-lexim</td><td>Ruajtje objektesh me Object Lock (WORM)</td></tr>
+     <tr><td>Hyrje me fjalëkalim</td><td>SSO e universitetit dhe MFA për dekanin dhe rektorin</td></tr>
+     <tr><td>Çelësi kryesor i enkriptimit në <code>.env</code></td><td>KMS ose HSM</td></tr>
+     <tr><td>Porta RPC brenda backend-it</td><td>Pas WAF dhe CDN, me kufizim kërkesash; çdo anëtar mund të ketë portën e vet</td></tr>
+    </tbody>
+   </table></div>
+   <ul>
+    <li><b>Tri zona rrjeti:</b> publike (portali dhe porta RPC), e aplikacioneve (backend-i), e kufizuar (PostgreSQL, HSM, nyjet Besu).</li>
+    <li><b>Alarmet:</b> lartësia e bllokut, numri i lidhjeve dhe i validatorëve, radha e ankorimit, dështimet, skadimi i certifikatave. Besu i nxjerr metrikat për Prometheus.</li>
+   </ul>
+  </div>
+  <div>
+   <div class="tw"><table>
+    <thead><tr><th>Veprimi</th><th class="num">Gas</th><th class="num">Kostoja</th></tr></thead>
+    <tbody>
+     <tr><td>Ankorimi i një diplome, <code>issue</code></td><td class="num">87 326</td><td class="num">0 €</td></tr>
+     <tr><td>100 diploma me <code>issueBatch</code></td><td class="num">5 333 766</td><td class="num">0 €</td></tr>
+     <tr><td>Për diplomë në grup</td><td class="num">≈ 53 337</td><td class="num">0 €</td></tr>
+     <tr><td>Revokimi, <code>revoke</code></td><td class="num">70 072</td><td class="num">0 €</td></tr>
+    </tbody>
+   </table></div>
+   <p class="small">Matur më 6 dhjetor 2026 me <code>eth_estimateGas</code> në rrjetin KADIS. Çmimi i gas-it është zero, prandaj kostoja e vetme është infrastruktura e katër nyjeve, që e mban secili anëtar për vete.</p>
+   <p><b>Kapaciteti.</b> Backend-i i demos ankoron një diplomë për bllok, pra rreth 2 sekonda për diplomë dhe deri në rreth 1 800 diploma në orë. Kufiri i gas-it për bllok nuk e kufizon këtë ritëm. Për gjenerata të mëdha, kontrata ka <code>issueBatch</code>: shumë gjurmë në një transaksion.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="jashte"><div class="wrap">
+ <h2>Jashtë Kosovës: standardet e BE-së dhe prova e pavarur</h2>
+ <div class="tw"><table class="stack">
+  <thead><tr><th>Zgjidhja</th><th>Ku përdoret</th><th>Si funksionon</th><th>Çfarë marrim</th></tr></thead>
+  <tbody>
+   <tr><td>Europass EDC</td><td>BE dhe Ballkani; Mali i Zi lëshon diploma si EDC</td><td>Kredencial me vulë elektronike, model ELM, verifikim falas në portalin Europass</td><td>Formati ELM dhe eksporti në Europass</td></tr>
+   <tr><td>EBSI</td><td>Rasti "Bachelor - Master Degree" dhe pilotë universitetesh në BE</td><td>VC dhe regjistër i lëshuesve të besuar në blockchain-in e BE-së</td><td>Modeli i InstitutionRegistry: lista e lëshuesve të besuar në zinxhir</td></tr>
+   <tr><td>EUDI Wallet dhe DC4EU</td><td>Pilot i gjerë i BE-së për arsimin dhe sigurimet shoqërore</td><td>Kredenciale në portofolin evropian të identitetit, me OpenID4VCI dhe SD-JWT VC</td><td>Gatishmëri për portofol dhe zbulim selektiv</td></tr>
+   <tr><td>MIT Blockcerts</td><td>MIT, që nga viti 2017</td><td>Diplomë e nënshkruar, hash-i i ankoruar në Bitcoin, verifikues i hapur</td><td>Provë që nuk varet nga serverët e lëshuesit</td></tr>
+   <tr><td>My eQuals</td><td>Universitetet e Australisë dhe Zelandës së Re</td><td>Platformë e përbashkët; i diplomuari ndan lidhje, punëdhënësi verifikon falas</td><td>Lidhje ndarjeje dhe verifikim pa llogari</td></tr>
+   <tr><td>Shqipëria (e-Albania)</td><td>Ministria e Arsimit</td><td>Njehsimi i diplomave të huaja bëhet online përmes e-Albania</td><td>Kanali shtetëror, si eKosova për KADIS</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band" id="rekomandimi"><div class="wrap">
+ <h2>Zgjidhja më e mirë është hibride dhe ndërtohet në katër faza</h2>
+ <p>Asnjë model i vetëm nuk mjafton për UP-në. Propozojmë përvojën e My eQuals (lidhje ndarjeje, verifikim falas pa llogari), standardet e BE-së (VC, ELM, vulë elektronike) që diploma të njihet në Europass dhe EUDI, provën e pavarur si te MIT dhe EBSI përmes blockchain-it privat të konsorciumit, dhe eKosovën si kanal shtetëror.</p>
+ <div class="two">
+  <ol class="ph">
+   <li><b>Demo</b><div><h3>Dhjetor 2026, i ndërtuar</h3><p>Rrjet Besu me 4 validatorë në një kompjuter, të dy kontratat, backend-i, portali dhe testi end-to-end.</p></div></li>
+   <li><b>Pilot</b><div><h3>6 muaj, një gjeneratë e FIEK-ut</h3><p>Validatorët te UP, MASHTI, AKA dhe një universitet tjetër; HSM; lidhje me SEMS; DPIA; vendim i Senatit.</p></div></li>
+   <li><b>UP</b><div><h3>I gjithë universiteti</h3><p>Të gjitha fakultetet, diplomat e vjetra me kërkesë, eKosova, Shtojca e Diplomës si VC.</p></div></li>
+   <li><b>BE</b><div><h3>Njohje jashtë vendit</h3><p>Eksport në Europass/EDC, OpenID4VCI, SD-JWT VC, portofoli EUDI; lidhje me regjistrin e lëshuesve të besuar të EBSI-t.</p></div></li>
+  </ol>
+  <div>
+   <h3>Pse funksionon, shihet dhe përdoret</h3>
+   <p><b>Funksionon:</b> standarde të hapura dhe komponentë të zëvendësueshëm. Asnjë hap nuk varet nga një shitës ose nga një rrjet i jashtëm, dhe verifikimi nuk e pyet bazën e të dhënave të UP-së.</p>
+   <p><b>Shihet:</b> QR në letër dhe në PDF, rezultat i qartë në portal me tetë kontrolle, dhe faqja e rrjetit që tregon blloqet, validatorët dhe kontratat.</p>
+   <p><b>Përdoret:</b> punëdhënësi nuk instalon asgjë dhe nuk hap llogari; i diplomuari e merr diplomën aty ku merr edhe dokumentet e tjera, në eKosova.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="ndertimi"><div class="wrap">
+ <h2>Çfarë është ndërtuar dhe si niset</h2>
+ <div class="two">
+  <div>
+   <div class="tw"><table class="stack">
+    <thead><tr><th>Pjesa</th><th>Dosja</th><th>Gjendja</th></tr></thead>
+    <tbody>
+     <tr><td>Rrjeti privat</td><td><code>chain/</code></td><td>4 validatorë Besu 26.11.3, QBFT, blloqe çdo 2 s, lista të lejuara nyjesh dhe llogarish</td></tr>
+     <tr><td>Kontratat</td><td><code>contracts/</code></td><td>InstitutionRegistry dhe DiplomaRegistry; 12 teste Hardhat</td></tr>
+     <tr><td>Kodi i përbashkët</td><td><code>shared/</code></td><td>JCS, <code>ecdsa-jcs-2019</code>, P-256, kopja e QR-së, verifikuesi; punon në shfletues dhe në Node; 6 teste</td></tr>
+     <tr><td>Backend</td><td><code>backend/</code></td><td>Fastify 5 dhe PostgreSQL 17: lidhësi SEMS, rrjedha, vula, ankorimi, PDF-ja, porta RPC, auditimi</td></tr>
+     <tr><td>Portali</td><td><code>frontend/</code></td><td>React 19: verifikimi me QR ose PDF, faqja e rrjetit, paneli i stafit, auditimi</td></tr>
+     <tr><td>Testi end-to-end</td><td><code>backend/scripts/e2e.ts</code></td><td>15 hapa, nga SEMS te revokimi; kalon i plotë</td></tr>
+    </tbody>
+   </table></div>
+   <div class="code"><div class="bar"><span>Nisja, me Node 22 dhe Docker Desktop</span><button class="copy" type="button">Kopjo</button></div>
+<pre><code>npm install
+npm run setup              # .env me çelësa të rinj dhe rrjeti QBFT
+npm run chain:up           # 4 validatorë Besu dhe PostgreSQL
+npm run contracts:deploy   # kontratat, UP-ja, llogaria lëshuese, çelësi i vulës
+npm run dev                # backend :3000, portali http://localhost:5173
+npm run e2e                # e gjithë rrjedha, 15 hapa</code></pre></div>
+  </div>
+  <div>
+   <h3>Demo në 2 minuta</h3>
+   <ol>
+    <li>0:00–0:15. Problemi: diploma në letër, kopje noteriale, javë pritjeje.</li>
+    <li>0:15–0:45. Lëshimi: SEMS dërgon rastet, referenti dhe dekani miratojnë, rektori lëshon. Diploma hyn në bllokun e radhës dhe faqja e rrjetit e tregon.</li>
+    <li>0:45–1:10. Verifikimi: punëdhënësi skanon QR-në dhe merr "Diplomë e vlefshme" me tetë kontrolle, në pak sekonda.</li>
+    <li>1:10–1:30. Manipulimi: ndryshojmë notën mesatare. Gjurma nuk gjendet në zinxhir dhe vula nuk përputhet.</li>
+    <li>1:30–1:45. Revokimi: rektori e revokon diplomën; e njëjta QR tregon "Diplomë e revokuar" me arsyen.</li>
+    <li>1:45–2:00. Plani: pilot me FIEK dhe konsorcium me katër anëtarë; SEMS, eKosova, Europass.</li>
+   </ol>
+   <h3>Llogaritë demo</h3>
+   <p>Referenti, dekani, rektori dhe administratori shfaqen në faqen e hyrjes. Fjalëkalimin e tyre e krijon <code>npm run setup</code> dhe e ruan te <code>.env</code>, si <code>KADIS_DEMO_PASSWORD</code>.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="burimet"><div class="wrap">
+ <h2>Burimet</h2>
+ <ul class="src">
+  <li><a href="https://docs.besu-eth.org/private-networks/how-to/configure/consensus/qbft">Besu: konfigurimi i QBFT</a></li>
+  <li><a href="https://docs.besu-eth.org/private-networks/how-to/use-local-permissioning">Besu: lejet lokale për nyjet dhe llogaritë</a></li>
+  <li><a href="https://docs.openzeppelin.com/contracts/5.x/access-control">OpenZeppelin: Access Control</a></li>
+  <li><a href="https://www.w3.org/TR/vc-data-model-2.0/">W3C Verifiable Credentials Data Model 2.0</a></li>
+  <li><a href="https://www.w3.org/TR/vc-di-ecdsa/">W3C Data Integrity ECDSA Cryptosuites</a></li>
+  <li><a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785: JSON Canonicalization Scheme</a></li>
+  <li><a href="https://europass.europa.eu/en/how-issue-european-digital-credentials-learning">Europass: si lëshohen kredencialet digjitale evropiane</a></li>
+  <li><a href="https://europass.europa.eu/en/european-digital-credentials-learning">Europass: European Digital Credentials for Learning</a></li>
+  <li><a href="https://www.gov.me/en/article/europass-digital-credentials-enable-secure-sharing-and-easy-verification-of-authenticity">Qeveria e Malit të Zi: Europass Digital Credentials</a></li>
+  <li><a href="https://ec.europa.eu/digital-building-blocks/sites/display/EBSI/Bachelor+-+Master+Degree">EBSI: Bachelor - Master Degree</a></li>
+  <li><a href="https://ec.europa.eu/digital-building-blocks/sites/spaces/EUDIGITALIDENTITYWALLET/pages/920064520/LSP-DC4EU">EUDI Wallet: pilotë i gjerë DC4EU</a></li>
+  <li><a href="https://connect.geant.org/2026/02/03/dc4eu-final-report-proposes-pluralistic-trust-model-to-realise-eudi-wallet-vision">GÉANT: raporti përfundimtar i DC4EU, shkurt 2026</a></li>
+  <li><a href="https://registrar.mit.edu/transcripts-records/digital-diplomas">MIT Registrar: diplomat digjitale</a></li>
+  <li><a href="https://news.mit.edu/2017/mit-debuts-secure-digital-diploma-using-bitcoin-blockchain-technology-1017">MIT News, 2017: diploma digjitale mbi Bitcoin</a></li>
+  <li><a href="https://myequals.edu.au">My eQuals</a></li>
+  <li><a href="https://www.myequals.edu.au/verifiers-1">My eQuals: për verifikuesit</a></li>
+  <li><a href="https://arsimi.gov.al/en/Njehsimi-i-diplomave/">Ministria e Arsimit e Shqipërisë: njehsimi i diplomave</a></li>
+  <li><a href="https://me.rks-gov.net/en/blog/the-draft-law-on-electronic-identification-and-trust-services-in-electronic-transactions-is-approved-and-the-temporary-boards-of-two-poes-are-appointed/">Qeveria e Kosovës: projektligji për identifikimin elektronik dhe shërbimet e besuara</a></li>
+  <li><a href="https://fiek.uni-pr.edu/page.aspx?id=2%2C22">FIEK: programet e studimit</a></li>
+  <li><a href="https://akreditimi.rks-gov.net/?p=5628">AKA: akreditimi i programeve</a></li>
+  <li><a href="https://zck-kpz-platform.rks-gov.net/?p=18701">Faqja e shërbimit të verifikimit të diplomave (nuk u hap më 5 dhjetor 2026)</a></li>
+ </ul>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+ <p>KADIS, Kosovo Academic Diploma Information System. Dokument arkitekture, dhjetor 2026: blockchain privat i konsorciumit me kontrata inteligjente, pa shërbime të jashtme.</p>
+</div></footer>
+
+<script>
+{
+  for (const t of document.querySelectorAll('table.stack')) {
+    const h = [...t.tHead.rows[0].cells].map(c => c.textContent.trim());
+    for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = h[i] || ''; });
+  }
+  for (const b of document.querySelectorAll('.copy')) {
+    b.addEventListener('click', () => {
+      const pre = b.closest('.code').querySelector('pre');
+      const say = m => { b.textContent = m; setTimeout(() => { b.textContent = 'Kopjo'; }, 1600); };
+      try { navigator.clipboard.writeText(pre.innerText).then(() => say('U kopjua'), () => say('Nuk u lejua')); }
+      catch (e) { say('Nuk u lejua'); }
+    });
+  }
+}
+</script>
+</body>
+</html>

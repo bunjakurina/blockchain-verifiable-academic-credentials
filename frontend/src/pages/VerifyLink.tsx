@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { openCopy, type CopyEnvelope, type VerificationResult } from "@academic/shared";
+import { openCopy, type CopyEnvelope, type VerificationResult } from "@kadis/shared";
 import { api } from "../api";
 import { VerificationReport } from "../components/VerificationReport";
 import { runVerification } from "../verifier";

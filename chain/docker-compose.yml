@@ -1,7 +1,8 @@
-# Private permissioned network: Hyperledger Besu with QBFT consensus, plus PostgreSQL.
-# Four validators tolerate one faulty node (QBFT needs 2f+1 of 3f+1 validators).
-# Everything under ./network (except the templates) and ./.env is created by `npm run setup`.
-name: academic-credentials
+# KADIS: private permissioned network (Hyperledger Besu, QBFT) + PostgreSQL.
+# Four validators tolerate one faulty node (QBFT needs 2f+1 of 3f+1). In production each one
+# is run by a different consortium member (UP, MASHTI, AKA, another university).
+# Files under ./network and the variables in ./.env come from `npm run setup`.
+name: kadis
 
 x-besu-env: &besu-env
   BESU_OPTS: -Xmx512m
@@ -23,8 +24,9 @@ x-besu-env: &besu-env
   BESU_PERMISSIONS_ACCOUNTS_CONFIG_FILE: /config/permissions_config.toml
   BESU_LOGGING: INFO
 
+# The image starts as root, gives the data volume to the "besu" user and then runs as "besu".
 x-besu: &besu
-  image: "${BESU_IMAGE:?BESU_IMAGE is missing, run npm run setup}"
+  image: "${BESU_IMAGE:?mungon BESU_IMAGE, ekzekuto npm run setup}"
   restart: unless-stopped
 
 services:
@@ -33,15 +35,15 @@ services:
     environment:
       <<: *besu-env
       BESU_NODE_PRIVATE_KEY_FILE: /config/node1/key
-      BESU_P2P_HOST: 172.16.240.11
+      BESU_P2P_HOST: 172.16.239.11
     volumes:
       - ./network:/config:ro
       - validator1-data:/opt/besu/data
     ports:
-      - "127.0.0.1:8545:8545" # only node1's RPC is reachable, and only from this machine
+      - "127.0.0.1:8545:8545" # only this node's RPC is reachable, and only from this machine
     networks:
-      besu:
-        ipv4_address: 172.16.240.11
+      kadis:
+        ipv4_address: 172.16.239.11
 
   validator2:
     <<: *besu
@@ -49,14 +51,14 @@ services:
     environment:
       <<: *besu-env
       BESU_NODE_PRIVATE_KEY_FILE: /config/node2/key
-      BESU_P2P_HOST: 172.16.240.12
-      BESU_BOOTNODES: "${BOOTNODE:?BOOTNODE is missing, run npm run setup}"
+      BESU_P2P_HOST: 172.16.239.12
+      BESU_BOOTNODES: "${BOOTNODE:?mungon BOOTNODE, ekzekuto npm run setup}"
     volumes:
       - ./network:/config:ro
       - validator2-data:/opt/besu/data
     networks:
-      besu:
-        ipv4_address: 172.16.240.12
+      kadis:
+        ipv4_address: 172.16.239.12
 
   validator3:
     <<: *besu
@@ -64,14 +66,14 @@ services:
     environment:
       <<: *besu-env
       BESU_NODE_PRIVATE_KEY_FILE: /config/node3/key
-      BESU_P2P_HOST: 172.16.240.13
-      BESU_BOOTNODES: "${BOOTNODE}"
+      BESU_P2P_HOST: 172.16.239.13
+      BESU_BOOTNODES: ${BOOTNODE}
     volumes:
       - ./network:/config:ro
       - validator3-data:/opt/besu/data
     networks:
-      besu:
-        ipv4_address: 172.16.240.13
+      kadis:
+        ipv4_address: 172.16.239.13
 
   validator4:
     <<: *besu
@@ -79,38 +81,38 @@ services:
     environment:
       <<: *besu-env
       BESU_NODE_PRIVATE_KEY_FILE: /config/node4/key
-      BESU_P2P_HOST: 172.16.240.14
-      BESU_BOOTNODES: "${BOOTNODE}"
+      BESU_P2P_HOST: 172.16.239.14
+      BESU_BOOTNODES: ${BOOTNODE}
     volumes:
       - ./network:/config:ro
       - validator4-data:/opt/besu/data
     networks:
-      besu:
-        ipv4_address: 172.16.240.14
+      kadis:
+        ipv4_address: 172.16.239.14
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: credentials
-      POSTGRES_USER: credentials
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing, run npm run setup}"
+      POSTGRES_DB: kadis
+      POSTGRES_USER: kadis
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?mungon POSTGRES_PASSWORD, ekzekuto npm run setup}"
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U credentials -d credentials"]
+      test: ["CMD-SHELL", "pg_isready -U kadis -d kadis"]
       interval: 5s
       timeout: 3s
       retries: 20
 
 networks:
-  besu:
-    name: academic-credentials-besu
+  kadis:
+    name: kadis-besu
     ipam:
       config:
-        - subnet: 172.16.240.0/24
+        - subnet: 172.16.239.0/24
 
 volumes:
   validator1-data:

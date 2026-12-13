@@ -1,8 +1,8 @@
 {
-  "name": "@academic/frontend",
+  "name": "@kadis/frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "Frontend: staff panel, network page and browser verifier for verifiable academic credentials",
+  "description": "Frontend-i i KADIS: portali publik i verifikimit (në shfletues) dhe paneli i stafit",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,17 +11,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@academic/shared": "*",
+    "@kadis/shared": "*",
     "ethers": "^6.17.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router": "^7.6.0"
   },
   "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^4.7.0",
-    "typescript": "~5.9",
-    "vite": "^6.4.6"
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "typescript": "~5.9.3",
+    "vite": "^6.3.5"
   }
 }

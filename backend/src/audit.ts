@@ -1,7 +1,7 @@
 // Hash-chained audit log: hash = SHA-256(prev_hash | JCS({at, actor, action, entityId, details})).
 // Changing or deleting any entry breaks every hash after it; the table also refuses UPDATE/DELETE.
 import crypto from "node:crypto";
-import { canonicalize } from "@academic/shared";
+import { canonicalize } from "@kadis/shared";
 import { type Db, pool, withTx } from "./db";
 
 const GENESIS = "0".repeat(64);

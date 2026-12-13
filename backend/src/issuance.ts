@@ -12,7 +12,7 @@ import {
   type AnchorReceipt,
   type DiplomaData,
   type SignedDiplomaCredential,
-} from "@academic/shared";
+} from "@kadis/shared";
 import { appendAudit, audit } from "./audit";
 import type { Role, SessionUser } from "./auth";
 import type { ChainService } from "./chain";

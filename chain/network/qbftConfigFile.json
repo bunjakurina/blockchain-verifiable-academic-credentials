@@ -1,12 +1,35 @@
 {
-  "chainId": 2026,
-  "qbft": {
-    "blockperiodseconds": 2,
-    "epochlength": 30000,
-    "requesttimeoutseconds": 4
+  "genesis": {
+    "config": {
+      "chainId": 38383,
+      "berlinBlock": 0,
+      "londonBlock": 0,
+      "zeroBaseFee": true,
+      "qbft": {
+        "blockperiodseconds": 2,
+        "epochlength": 30000,
+        "requesttimeoutseconds": 4
+      }
+    },
+    "nonce": "0x0",
+    "timestamp": "0x6b15775a",
+    "gasLimit": "0x1fffffffffffff",
+    "difficulty": "0x1",
+    "mixHash": "0x63746963616c2062797a616e74696e65206661756c7420746f6c6572616e6365",
+    "coinbase": "0x0000000000000000000000000000000000000000",
+    "alloc": {
+      "52301034f8b97d0c57cf546f6ba200bad14598ba": {
+        "balance": "0x21e19e0c9bab2400000"
+      },
+      "4da6be5935f2f08ad09d88b0ae904fd923ef1cbb": {
+        "balance": "0x21e19e0c9bab2400000"
+      }
+    }
   },
-  "validators": 4,
-  "validatorIps": ["172.16.240.11", "172.16.240.12", "172.16.240.13", "172.16.240.14"],
-  "p2pPort": 30303,
-  "accountBalance": "0x21e19e0c9bab2400000"
+  "blockchain": {
+    "nodes": {
+      "generate": true,
+      "count": 4
+    }
+  }
 }

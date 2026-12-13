@@ -1,5 +1,5 @@
 {
-  "name": "@academic/backend",
+  "name": "@kadis/backend",
   "version": "0.1.0",
   "private": true,
   "description": "Backend-i i KADIS: lidhësi me SEMS, rrjedha e miratimit, vula, ankorimi në blockchain, PDF, kopjet e verifikimit dhe porta RPC vetëm-lexim",
@@ -14,7 +14,7 @@
   "dependencies": {
     "@fastify/cookie": "^11.0.2",
     "@fastify/static": "^8.2.0",
-    "@academic/shared": "*",
+    "@kadis/shared": "*",
     "dotenv": "^16.4.7",
     "ethers": "^6.17.0",
     "fastify": "^5.4.0",

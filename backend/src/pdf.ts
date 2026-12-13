@@ -4,7 +4,7 @@
 // fonts, XMP, output intent) and a PAdES seal made with the same HSM.
 import { AFRelationship, PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import QRCode from "qrcode";
-import { RECEIPT_ATTACHMENT, VC_ATTACHMENT, formatDate, type AnchorReceipt, type SignedDiplomaCredential } from "@academic/shared";
+import { RECEIPT_ATTACHMENT, VC_ATTACHMENT, formatDate, type AnchorReceipt, type SignedDiplomaCredential } from "@kadis/shared";
 
 const NAVY = rgb(0.059, 0.176, 0.322);
 const GOLD = rgb(0.69, 0.553, 0.18);

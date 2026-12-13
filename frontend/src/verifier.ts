@@ -1,6 +1,6 @@
 // Runs the whole verification in the browser. The only network calls are public contract
 // reads through the read-only RPC gateway; the decryption key never leaves this page.
-import { createReadProvider, verifyDiploma, type VerificationResult } from "@academic/shared";
+import { createReadProvider, verifyDiploma, type VerificationResult } from "@kadis/shared";
 import { getPublicConfig } from "./api";
 
 export async function runVerification(input: { vc: unknown; receipt?: unknown }): Promise<VerificationResult> {

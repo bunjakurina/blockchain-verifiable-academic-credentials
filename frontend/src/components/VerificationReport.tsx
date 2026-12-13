@@ -1,4 +1,4 @@
-import type { CheckState, VerificationResult } from "@academic/shared";
+import type { CheckState, VerificationResult } from "@kadis/shared";
 import { fmtDate, fmtDateTime } from "../labels";
 
 const ICON: Record<CheckState, string> = { ok: "✓", fail: "✕", warn: "!", skip: "–" };

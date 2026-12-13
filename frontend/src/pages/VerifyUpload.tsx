@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from "react";
 import { useNavigate } from "react-router";
-import { parseVerificationLink, readDiplomaPdf, type VerificationResult } from "@academic/shared";
+import { parseVerificationLink, readDiplomaPdf, type VerificationResult } from "@kadis/shared";
 import { VerificationReport } from "../components/VerificationReport";
 import { runVerification } from "../verifier";
 

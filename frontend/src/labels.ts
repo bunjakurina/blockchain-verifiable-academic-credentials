@@ -1,24 +1,6 @@
-// Albanian labels shared by every page. Field and status names stay in English, as on the API.
-
 export type Tone = "neutral" | "info" | "warn" | "ok" | "bad";
 
-export interface StatusLabel {
-  label: string;
-  tone: Tone;
-}
-
-/** Status of a diploma case in the backend approval workflow (docs/state-machine.md). */
-export type CaseStatus =
-  | "received"
-  | "submitted"
-  | "dean_approved"
-  | "issuing"
-  | "issued"
-  | "rejected"
-  | "revoked"
-  | "failed";
-
-export const CASE_STATUS: Record<CaseStatus, StatusLabel> = {
+export const STATUS: Record<string, { label: string; tone: Tone }> = {
   received: { label: "Pranuar nga SEMS", tone: "neutral" },
   submitted: { label: "Te dekani", tone: "info" },
   dean_approved: { label: "Te rektori", tone: "info" },
@@ -29,30 +11,12 @@ export const CASE_STATUS: Record<CaseStatus, StatusLabel> = {
   failed: { label: "Lëshimi dështoi", tone: "bad" },
 };
 
-/** CredentialStatus in CredentialRegistry: None 0, Issued 1, Active 2, Suspended 3, Revoked 4, Expired 5. */
-export const CREDENTIAL_STATUS: Record<number, StatusLabel> = {
-  0: { label: "Nuk ekziston", tone: "neutral" },
-  1: { label: "Lëshuar", tone: "ok" },
-  2: { label: "Aktiv", tone: "ok" },
-  3: { label: "Pezulluar", tone: "warn" },
-  4: { label: "Revokuar", tone: "bad" },
-  5: { label: "Skaduar", tone: "warn" },
-};
-
 export const ROLE: Record<string, string> = {
-  referent: "Referent",
-  dean: "Dekan",
-  rector: "Rektor",
-  admin: "Administrator",
+  referent: "Referent i FIEK",
+  dean: "Dekan i FIEK",
+  rector: "Rektor i UP",
+  admin: "Administrator i KADIS",
 };
-
-/** Label for a case status (string) or an on-chain credential status (number). Unknown values fall back to themselves. */
-export function statusLabel(status: string | number): StatusLabel {
-  if (typeof status === "number") {
-    return CREDENTIAL_STATUS[status] ?? { label: `Status ${status}`, tone: "neutral" };
-  }
-  return CASE_STATUS[status as CaseStatus] ?? { label: status, tone: "neutral" };
-}
 
 export const AUDIT_ACTIONS: Record<string, string> = {
   "sems.received": "U pranua nga lidhësi SEMS",
@@ -71,12 +35,37 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   "auth.login": "Hyrje në sistem",
 };
 
+export const STATUS_FILTERS: { value: string; label: string }[] = [
+  { value: "", label: "Të gjitha" },
+  { value: "received", label: "Të reja" },
+  { value: "submitted", label: "Te dekani" },
+  { value: "dean_approved", label: "Te rektori" },
+  { value: "issued", label: "Të lëshuara" },
+  { value: "revoked", label: "Të revokuara" },
+  { value: "rejected", label: "Të refuzuara" },
+  { value: "failed", label: "Të dështuara" },
+];
+
+/** What each role is expected to do next, for the dashboard hint. */
+export const ROLE_QUEUE: Record<string, { status: string; one: string; many: string }> = {
+  referent: { status: "received", one: "rast të ri nga SEMS për ta kontrolluar", many: "raste të reja nga SEMS për t'i kontrolluar" },
+  dean: { status: "submitted", one: "diplomë që pret miratimin e dekanit", many: "diploma që presin miratimin e dekanit" },
+  rector: {
+    status: "dean_approved",
+    one: "diplomë që pret miratimin përfundimtar dhe lëshimin",
+    many: "diploma që presin miratimin përfundimtar dhe lëshimin",
+  },
+};
+
 export const fmtDate = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
 };
+
 export const fmtDateTime = (value: string | number | Date) => {
   const d = new Date(value);
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+
+export const shortHex = (hex: string, keep = 10) => (hex.length > keep * 2 + 2 ? `${hex.slice(0, keep)}…${hex.slice(-6)}` : hex);
