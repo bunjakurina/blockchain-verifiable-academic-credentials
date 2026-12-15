@@ -4,6 +4,14 @@ KADIS i lëshon diplomat e Universitetit të Prishtinës si **kredenciale të ve
 
 > Ky është një projekt demonstrues me të dhëna **fiktive** (studentë, numra, vendime akreditimi). Nuk përdor asnjë shërbim të jashtëm blockchain.
 
+| | |
+|---|---|
+| **Universiteti** | Universiteti i Prishtinës “Hasan Prishtina”, Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike (FIEK) |
+| **Programi** | Inxhinieri Kompjuterike dhe Softuerike – Master |
+| **Lënda** | Teknologjitë Blockchain |
+| **Profesori** | Prof. Dr. Vebi Neziri |
+| **Studentët** | Shefket Bylygbashi, Rinor Ukshini, Rina Bunjaku |
+
 ## Arkitektura
 
 ```
