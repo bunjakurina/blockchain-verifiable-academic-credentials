@@ -1,0 +1,12 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "institutionRegistry": "0xe7195c08713Ef485FEbe1c9655Ef5378E2F47424",
+  "diplomaRegistry": "0xC7975c16F75C339cDf3b80c8B05eAE2c9dE87fd0",
+  "deployedAtBlock": 12344626,
+  "governor": "0xa8b9c05026fef6f4F82294d1De972c394453bC1D",
+  "institutionId": 1,
+  "issuer": "0xa8b9c05026fef6f4F82294d1De972c394453bC1D",
+  "did": "did:web:uni-pr.edu",
+  "sealKeyId": "seal-2026-1"
+}

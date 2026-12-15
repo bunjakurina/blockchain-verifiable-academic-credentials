@@ -1,11 +1,15 @@
 // Deploys both registries to the private network, registers UP with its issuer account and
 // seal key, and writes the addresses to ../deployments/<network>.json for the backend.
 // Usage: npm run contracts:deploy   (after `npm run setup` and `npm run chain:up`)
+//        npm run contracts:deploy:sepolia   (needs SEPOLIA_DEPLOYER_KEY with test ETH in .env)
 // Set KADIS_REDEPLOY=1 to deploy again even if the recorded contracts already exist.
+// On Sepolia the deployer is the governor, and the issuer account is SEPOLIA_ISSUER_ADDRESS
+// (a MetaMask account), or the deployer itself when that is not set.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { ethers, network } from "hardhat";
+import { isAddress } from "ethers";
 
 /** Compressed P-256 public key (0x02/0x03 || x) of the seal key kept in .env. */
 function sealPublicKey(pkcs8: string): string {
@@ -22,7 +26,12 @@ async function main() {
     if (!v) throw new Error(`${name} mungon në .env; ekzekuto \`npm run setup\`.`);
     return v;
   };
-  const issuer = new ethers.Wallet(env("KADIS_ISSUER_KEY")).address;
+  const signers = await ethers.getSigners();
+  if (!signers.length) throw new Error(`Rrjeti ${network.name} nuk ka llogari; për Sepolia vendos SEPOLIA_DEPLOYER_KEY në .env.`);
+  const onSepolia = network.name === "sepolia";
+  const sepoliaIssuer = process.env.SEPOLIA_ISSUER_ADDRESS;
+  if (onSepolia && sepoliaIssuer && !isAddress(sepoliaIssuer)) throw new Error("SEPOLIA_ISSUER_ADDRESS nuk është adresë e vlefshme");
+  const issuer = onSepolia ? ethers.getAddress(sepoliaIssuer || signers[0].address) : new ethers.Wallet(env("KADIS_ISSUER_KEY")).address;
   const sealKey = sealPublicKey(env("KADIS_SEAL_KEY_PKCS8"));
   const sealKeyId = env("KADIS_SEAL_KEY_ID");
   const did = env("KADIS_ISSUER_DID");
@@ -37,9 +46,10 @@ async function main() {
     }
   }
 
-  const [governor] = await ethers.getSigners();
+  const [governor] = signers;
   const { chainId } = await ethers.provider.getNetwork();
   console.log(`rrjeti ${network.name} (chainId ${chainId}), qeverisësi ${governor.address}`);
+  if (onSepolia) console.log(`balanca ${ethers.formatEther(await ethers.provider.getBalance(governor.address))} SepoliaETH`);
 
   const institutions = await ethers.deployContract("InstitutionRegistry", [governor.address]);
   await institutions.waitForDeployment();
@@ -56,12 +66,13 @@ async function main() {
   console.log(`  llogaria lëshuese ${issuer}`);
   console.log(`  çelësi i vulës ${did}#${sealKeyId} = ${sealKey}`);
 
+  const deployReceipt = await diplomas.deploymentTransaction()?.wait();
   const out = {
     network: network.name,
     chainId: Number(chainId),
     institutionRegistry: await institutions.getAddress(),
     diplomaRegistry: await diplomas.getAddress(),
-    deployedAtBlock: await ethers.provider.getBlockNumber(),
+    deployedAtBlock: deployReceipt?.blockNumber ?? (await ethers.provider.getBlockNumber()),
     governor: governor.address,
     institutionId: Number(institutionId),
     issuer,
@@ -71,6 +82,10 @@ async function main() {
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify(out, null, 2) + "\n");
   console.log(`u shkrua deployments/${network.name}.json`);
+  if (onSepolia) {
+    console.log(`https://sepolia.etherscan.io/address/${out.institutionRegistry}`);
+    console.log(`https://sepolia.etherscan.io/address/${out.diplomaRegistry}`);
+  }
 }
 
 main().catch((e) => {

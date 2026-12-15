@@ -1,8 +1,10 @@
 // Public endpoints: configuration, encrypted verification copies, network status, the issuer's
 // DID document and the read-only JSON-RPC gateway the verifier's browser uses.
+import fs from "node:fs";
+import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import type { ChainService } from "../chain";
-import { config } from "../config";
+import { ROOT, config } from "../config";
 import { pool } from "../db";
 import { DEMO_USERS } from "../demoData";
 import { HttpError } from "../errors";
@@ -67,6 +69,31 @@ export function publicRoutes(app: FastifyInstance, chain: ChainService) {
   }));
 
   app.get("/api/public/network", async () => chain.status());
+
+  // Every deployment the dApp can talk to through MetaMask (KADIS Besu, Sepolia), by chain id.
+  // The files hold only public data: addresses, block numbers and the DID.
+  app.get("/api/public/deployments", async () => {
+    const dir = path.join(ROOT, "deployments");
+    const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")) : [];
+    return files.flatMap((f) => {
+      try {
+        const x = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+        return [{
+          network: x.network,
+          chainId: x.chainId,
+          institutionRegistry: x.institutionRegistry,
+          diplomaRegistry: x.diplomaRegistry,
+          deployedAtBlock: x.deployedAtBlock,
+          governor: x.governor,
+          institutionId: x.institutionId,
+          issuer: x.issuer,
+          did: x.did,
+        }];
+      } catch {
+        return [];
+      }
+    });
+  });
 
   app.get("/api/public/copies/:id", async (req, reply) => {
     const { id } = req.params as { id: string };

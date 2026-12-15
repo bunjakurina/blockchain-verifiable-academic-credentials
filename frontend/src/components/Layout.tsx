@@ -20,6 +20,7 @@ export function Layout() {
           <nav className="nav">
             <NavLink to="/verifiko">Verifiko</NavLink>
             <NavLink to="/rrjeti">Rrjeti blockchain</NavLink>
+            <NavLink to="/web3">MetaMask</NavLink>
             {user && <NavLink to="/staf" end>Diplomat</NavLink>}
             {user && (user.role === "admin" || user.role === "rector") && <NavLink to="/staf/auditimi">Auditimi</NavLink>}
           </nav>

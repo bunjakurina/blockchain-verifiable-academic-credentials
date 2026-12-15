@@ -3,6 +3,7 @@ import { Contract, JsonRpcProvider, Network, decodeBytes32String, type ContractR
 
 export const INSTITUTION_REGISTRY_ABI = [
   "function GOVERNOR_ROLE() view returns (bytes32)",
+  "function hasRole(bytes32 role, address account) view returns (bool)",
   "function institutionCount() view returns (uint32)",
   "function addInstitution(string did, string name) returns (uint32)",
   "function setInstitutionActive(uint32 id, bool active)",
@@ -29,6 +30,7 @@ export const INSTITUTION_REGISTRY_ABI = [
   "error InvalidPublicKey()",
   "error SealKeyExists(uint32 id, string keyId)",
   "error UnknownSealKey(uint32 id, string keyId)",
+  "error AccessControlUnauthorizedAccount(address account, bytes32 neededRole)",
 ] as const;
 
 export const DIPLOMA_REGISTRY_ABI = [

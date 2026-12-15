@@ -7,6 +7,8 @@ import "@nomicfoundation/hardhat-toolbox";
 dotenv.config({ path: path.resolve(__dirname, "..", ".env") });
 
 const governorKey = process.env.KADIS_GOVERNOR_KEY;
+// Sepolia (public testnet, test ETH only): the deployer becomes the consortium governor there.
+const sepoliaKey = process.env.SEPOLIA_DEPLOYER_KEY;
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -25,7 +27,15 @@ const config: HardhatUserConfig = {
       accounts: governorKey ? [governorKey] : [],
       gasPrice: 0,
     },
+    sepolia: {
+      url: process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com",
+      chainId: 11155111,
+      accounts: sepoliaKey ? [sepoliaKey] : [],
+    },
   },
+  // optional: `npx hardhat verify --network sepolia <address> <args>` publishes the source on Etherscan
+  etherscan: { apiKey: process.env.ETHERSCAN_API_KEY ?? "" },
+  sourcify: { enabled: false },
 };
 
 export default config;
