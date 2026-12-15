@@ -59,10 +59,39 @@ Pastaj hapni http://localhost:5173 → **Hyrja e stafit**. Llogaritë demo shfaq
 
 Rastet mund t'i dërgoni edhe si SEMS, nga terminali: `npm run sems:seed`.
 
+### Konsola Web3 me MetaMask
+
+Faqja **MetaMask** (`/web3`) i thërret kontratat drejtpërdrejt nga portofoli i përdoruesit. Çdo shkrim është transaksion që përdoruesi e nënshkruan vetë në MetaMask.
+
+| Skeda | Kush | Funksionet e kontratave |
+|---|---|---|
+| Verifiko | Kushdo, pa transaksion | `getRecord`, `getInstitution` |
+| Lësho / Revoko | Llogaria lëshuese e institucionit | `issue`, `revoke` |
+| Qeverisja | Qeverisësi (`GOVERNOR_ROLE`) | `addInstitution`, `setInstitutionActive`, `addIssuer`, `removeIssuer` |
+| Ngjarjet | Kushdo | lexon ngjarjet e të dyja kontratave |
+
+Faqja i njeh rolet e llogarisë së lidhur dhe i shfaq gabimet e kontratës në shqip (p.sh. `NotAnActiveIssuer`). Gjurma e një dokumenti llogaritet në shfletues. Për një PDF ose JSON të KADIS-it është gjurma JCS e kredencialit. Për çdo skedar tjetër është SHA-256 e bajtëve. Dokumenti nuk dërgohet askund.
+
+Adresat e kontratave për secilin rrjet faqja i merr nga `GET /api/public/deployments`.
+
+### Deploy në Sepolia
+
+1. Krijoni në MetaMask një llogari të re vetëm për teste dhe merrni SepoliaETH nga një faucet.
+2. Te `.env` vendosni `SEPOLIA_DEPLOYER_KEY` (kjo llogari bëhet qeverisës) dhe, sipas dëshirës, `SEPOLIA_RPC_URL` dhe `SEPOLIA_ISSUER_ADDRESS` (llogaria lëshuese; bosh = e njëjta me deployer-in). Shihni `.env.example`.
+3. `npm run contracts:deploy:sepolia`. Skripti vendos kontratat, regjistron UP, llogarinë lëshuese dhe çelësin e vulës, dhe shkruan `deployments/sepolia.json`. Ky skedar ruhet në repository, sepse përmban vetëm adresa publike.
+4. Hapni `/web3`, klikoni *Kalo në Sepolia* dhe lëshoni, revokoni ose verifikoni kredenciale përmes MetaMask.
+
+| Kontrata | Adresa në Sepolia |
+|---|---|
+| InstitutionRegistry | [`0xe7195c08713Ef485FEbe1c9655Ef5378E2F47424`](https://sepolia.etherscan.io/address/0xe7195c08713Ef485FEbe1c9655Ef5378E2F47424) |
+| DiplomaRegistry | [`0xC7975c16F75C339cDf3b80c8B05eAE2c9dE87fd0`](https://sepolia.etherscan.io/address/0xC7975c16F75C339cDf3b80c8B05eAE2c9dE87fd0) |
+
+Qeverisësi dhe llogaria lëshuese në Sepolia: `0xa8b9c05026fef6f4F82294d1De972c394453bC1D`. Institucioni #1 është UP (`did:web:uni-pr.edu`), me çelësin e vulës `seal-2026-1`.
+
 ### Testet
 
 ```powershell
-npm test         # testet e kodit të përbashkët (JCS, base58, P-256, vula, kopja) dhe të kontratave (Hardhat)
+npm test         # 6 teste të kodit të përbashkët (JCS, base58, P-256, vula, kopja) dhe 23 teste të kontratave (Hardhat)
 npm run e2e      # e gjithë rrjedha kundrejt sistemit që po punon (rrjeti + backend)
 npm run typecheck
 ```

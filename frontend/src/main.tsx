@@ -14,6 +14,7 @@ const Network = lazy(() => import("./pages/Network").then((m) => ({ default: m.N
 const Login = lazy(() => import("./pages/Login").then((m) => ({ default: m.Login })));
 const Dashboard = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })));
 const DiplomaDetail = lazy(() => import("./pages/DiplomaDetail").then((m) => ({ default: m.DiplomaDetail })));
+const Web3 = lazy(() => import("./pages/Web3").then((m) => ({ default: m.Web3 })));
 const Audit = lazy(() => import("./pages/Audit").then((m) => ({ default: m.Audit })));
 
 function NotFound() {
@@ -35,6 +36,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="v/:copyId" element={<VerifyLink />} />
             <Route path="verifiko" element={<VerifyUpload />} />
             <Route path="rrjeti" element={<Network />} />
+            <Route path="web3" element={<Web3 />} />
             <Route path="hyr" element={<Login />} />
             <Route
               path="staf"

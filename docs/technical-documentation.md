@@ -994,10 +994,12 @@ Veprimi i parë kushton më shumë, sepse numëruesi (`totalIssued` ose `totalRe
 
 ### 8.5 Testet e kontratave
 
-12 teste Hardhat ([`contracts/test/registry.test.ts`](../contracts/test/registry.test.ts)):
+23 teste Hardhat ([`contracts/test/registry.test.ts`](../contracts/test/registry.test.ts)):
 
-- **`InstitutionRegistry`:** DID-të janë unikë; vetëm qeverisësit e ndryshojnë listën; një llogari i shërben një institucioni; çelësat e vulës publikohen dhe e mbajnë historinë; institucionet e panjohura refuzohen.
-- **`DiplomaRegistry`:** regjistrimi nuk ka të dhëna personale; një gjurmë e panjohur kthen regjistrim bosh; llogaritë joaktive refuzohen; dublikatat dhe gjurmët bosh refuzohen; `issueBatch` regjistron një grup në një transaksion; revokimi bëhet me arsye dhe vetëm brenda të njëjtit institucion; diplomat e vjetra mbeten të menaxhueshme pas rrotullimit të llogarisë.
+- **`InstitutionRegistry`:** DID-të janë unikë; vetëm qeverisësit e ndryshojnë listën; një llogari i shërben një institucioni; çelësat e vulës publikohen dhe e mbajnë historinë; institucionet e panjohura refuzohen; administratori zero dhe vlerat bosh refuzohen; vetëm qeverisësit pezullojnë dhe riaktivizojnë një institucion; vetëm qeverisësit heqin llogaritë lëshuese; vetëm qeverisësit tërheqin çelësat e vulës, dhe vetëm një herë; vetëm administratori cakton qeverisës të rinj.
+- **`DiplomaRegistry`:** regjistrimi nuk ka të dhëna personale; një gjurmë e panjohur kthen regjistrim bosh; llogaritë joaktive refuzohen; dublikatat dhe gjurmët bosh refuzohen; `issueBatch` regjistron një grup në një transaksion; revokimi bëhet me arsye dhe vetëm brenda të njëjtit institucion; diplomat e vjetra mbeten të menaxhueshme pas rrotullimit të llogarisë; regjistri zero refuzohet; as i huaji as qeverisësi nuk lëshojnë ose revokojnë; institucioni i pezulluar nuk revokon; një grup me dublikatë refuzohet i tëri; revokimi nuk e mbishkruan lëshimin; dokumenti i ndryshuar jep gjurmë tjetër që nuk është në zinxhir.
+
+Rreth gjysma e testeve kontrollojnë thirrje të paautorizuara (i huaj, qeverisës që prek diplomat, lëshues i një institucioni tjetër ose të pezulluar).
 
 ---
 
@@ -1031,6 +1033,7 @@ Veprimi i parë kushton më shumë, sepse numëruesi (`totalIssued` ose `totalRe
 | `/v/:copyId#k=…` | Verifikimi nga QR-ja | Publike |
 | `/verifiko` | Verifikimi me PDF, me `diploma-vc.json` ose me lidhje | Publike |
 | `/rrjeti` | Gjendja e blockchain-it, e rifreskuar çdo 3 sekonda | Publike |
+| `/web3` | Konsola Web3: MetaMask, verifikim, lëshim, revokim, qeverisje, ngjarje | Publike; shkrimet sipas rolit në kontratë |
 | `/hyr` | Hyrja e stafit | Publike |
 | `/staf` | Lista e diplomave, filtrat, rastet demo | Stafi |
 | `/staf/diploma/:id` | Detajet, rrjedha, veprimet, QR-ja, historiku | Stafi |

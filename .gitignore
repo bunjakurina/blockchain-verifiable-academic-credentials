@@ -10,7 +10,9 @@ chain/network/
 
 # runtime data
 storage/
-deployments/
+deployments/*
+# the Sepolia addresses are public and part of the submission
+!deployments/sepolia.json
 
 # hardhat
 contracts/artifacts/

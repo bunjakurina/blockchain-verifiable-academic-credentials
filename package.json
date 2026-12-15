@@ -18,6 +18,7 @@
     "chain:logs": "docker compose -f chain/docker-compose.yml logs -f --tail=50",
     "contracts:test": "npm -w @kadis/contracts test",
     "contracts:deploy": "npm -w @kadis/contracts run deploy:kadis",
+    "contracts:deploy:sepolia": "npm -w @kadis/contracts run deploy:sepolia",
     "dev": "node scripts/dev.mjs",
     "backend": "npm -w @kadis/backend run dev",
     "frontend": "npm -w @kadis/frontend run dev",
